@@ -207,6 +207,7 @@ contracts/                 Workspace de Cargo para Soroban
     garantia/              Colateral y cálculo de exposición neta
     reputacion/            Score no transferible
     fondo/                 Fondo de Protección
+landing/                   Página de promoción (HTML, CSS y JavaScript sin compilación), publicada en https://tuorbita.com.mx
 docs/                      Logo y capturas de las pantallas
 ```
 
@@ -236,6 +237,21 @@ stellar contract build
 > Los contratos se compilan **siempre con `stellar contract build`**, nunca con
 > `cargo build`: `soroban-sdk` 28 se niega a compilar si no lo invoca el CLI de
 > Stellar, porque el CLI hace un postproceso que `cargo` solo no hace.
+
+### Página de promoción
+
+`landing/` es una página estática, sin dependencias ni paso de compilación.
+
+```bash
+python3 -m http.server 8123 --directory landing   # verla en http://localhost:8123
+node --test landing/calculo.test.js               # las cuentas de la calculadora
+cd landing && npx vercel --prod                   # publicarla (no se publica sola)
+```
+
+La calculadora repite las comisiones de `app/src/domain/` en
+`landing/calculo.js`: si cambian en la app, hay que cambiarlas ahí. El botón
+"Avísenme cuando salga" aparece al poner un enlace en `ENLACE_DE_AVISO`
+(`landing/pagina.js`).
 
 ### Integración continua
 

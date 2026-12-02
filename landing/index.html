@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Órbita: ahorra en círculo sin que nadie guarde el dinero</title>
+  <meta name="description" content="Círculos de ahorro entre personas que ya se conocen. Cada semana aportan, cada semana alguien recibe el total, y ni Órbita ni quien organiza guarda el dinero. En desarrollo.">
+  <meta property="og:title" content="Órbita: ahorra en círculo sin que nadie guarde el dinero">
+  <meta property="og:description" content="Círculos de ahorro entre conocidos. En desarrollo para México.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#EEF3FD">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra">
+    <div class="ancho barra-fila">
+      <a class="marca" href="#">
+        <img src="img/logo.svg" alt="" width="32" height="32">
+        <span>Órbita</span>
+      </a>
+      <nav id="menu" aria-label="Secciones">
+        <span class="indicador" aria-hidden="true"></span>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#cuenta">Haz tu cuenta</a>
+        <a href="#preguntas">Preguntas</a>
+      </nav>
+      <a class="boton boton-barra" data-compartir href="https://wa.me/">Compartir</a>
+      <button type="button" class="menu-boton" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú" hidden><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="portada">
+      <div class="ancho portada-fila">
+        <div>
+          <h1>Ahorren en círculo sin que <em>nadie guarde el dinero</em></h1>
+          <p class="entrada">De 5 a 15 personas que ya se conocen ponen una cuota cada semana, y cada semana una recibe el total.</p>
+          <div class="acciones">
+            <a class="boton" data-compartir href="https://wa.me/">Mandárselo a mi grupo</a>
+            <a class="boton boton-suave" data-aviso hidden>Avísenme cuando salga</a>
+          </div>
+          <p class="estado">Órbita todavía se está construyendo. Aún no se puede descargar ni recibe dinero.</p>
+        </div>
+        <div class="portada-escena">
+          <svg class="escena" data-escena="circulo" role="img" aria-label="Ilustración: ocho personas en círculo ponen su cuota en un bote al centro, y una de ellas la recibe."></svg>
+          <button type="button" id="pausa" class="pausa" hidden>Pausar animación</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion hielo">
+      <div class="ancho dos">
+        <div class="fijo">
+          <h2>Respuestas claras a <em>las preguntas de siempre</em></h2>
+          <p>Cuando se ahorra en grupo, casi todas las dudas son sobre el dinero de los demás. En Órbita se contestan mirando el teléfono.</p>
+          <a class="boton boton-suave" href="#como-funciona">Ver cómo funciona</a>
+        </div>
+        <ul class="burbujas">
+          <li><i class="cara" aria-hidden="true"></i><div><b>¿Cuándo me toca?</b><span>Una rueda te muestra tu semana y cuánto falta.</span></div></li>
+          <li><i class="cara" aria-hidden="true"></i><div><b>¿Ya pusieron todos?</b><span>Ves quién va al día y quién lleva atraso.</span></div></li>
+          <li><i class="cara" aria-hidden="true"></i><div><b>¿Cuánto me van a descontar?</b><span>Cada comisión aparece antes de que confirmes.</span></div></li>
+          <li><i class="cara" aria-hidden="true"></i><div><b>¿Y si pierdo mi teléfono?</b><span>Dos personas de tu círculo confirman que eres tú.</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="seccion centrada">
+      <div class="ancho">
+        <h2>Tu círculo, <em>en 3 pasos</em></h2>
+        <ol class="pasos">
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="7"/><path d="M5 39c0-8 6-13 13-13s13 5 13 13"/><circle cx="34" cy="19" r="5.5"/><path d="M34 29c6 0 10 4 10 10"/></svg>
+            <h3>Armas tu círculo</h3>
+            <p>Eliges cuántas personas y cuánto ponen. Invitas por WhatsApp a quienes ya conoces.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="30" rx="5"/><path d="M8 21h32M16 7v9M32 7v9M18 31l4 4 8-8"/></svg>
+            <h3>Pones tu cuota cada semana</h3>
+            <p>Ves la cuota, la comisión y el total. Confirmas con tu huella o tu cara.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v23M14 21l10 10 10-10M8 33v5a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-5"/></svg>
+            <h3>Llega tu turno</h3>
+            <p>Esa semana recibes el bote. Sigues aportando hasta que cada persona haya cobrado.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="seccion hielo">
+      <div class="ancho">
+        <h2 class="titulo-centrado">Lo que Órbita <em>hace por tu grupo</em></h2>
+
+        <div class="fila">
+          <div>
+            <h3><em>Nadie junta el dinero</em> de los demás</h3>
+            <p>La cuota de cada quien queda apartada en un programa que sigue las reglas del círculo, escritas antes del primer pago. Quien organiza no la puede sacar, y Órbita tampoco.</p>
+          </div>
+          <svg class="escena" data-escena="apartado" role="img" aria-label="Ilustración: las monedas entran a un frasco cerrado con candado."></svg>
+        </div>
+
+        <div class="fila al-reves">
+          <div>
+            <h3><em>Todo el grupo ve</em> cómo va</h3>
+            <p>Cada pago queda a la vista: quién ya puso y quién falta, sin cuadernos ni capturas perdidas en el chat.</p>
+          </div>
+          <svg class="escena" data-escena="grupo" role="img" aria-label="Ilustración: un tablero con la lista del grupo y marcas en quienes ya pagaron."></svg>
+        </div>
+
+        <div class="fila">
+          <div>
+            <h3><em>El bote te llega</em> en tu turno</h3>
+            <p>El dinero se libera solo, en el orden que acordaron. Quien paga a tiempo va juntando un historial que le permite cobrar antes en los siguientes círculos.</p>
+          </div>
+          <svg class="escena" data-escena="turno" role="img" aria-label="Ilustración: las monedas del grupo viajan hasta la persona a quien le toca."></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion centrada">
+      <div class="ancho">
+        <h2>Pensada para <em>tu teléfono</em></h2>
+        <div class="telefonos">
+          <img src="img/grupo.png" width="742" height="1610" loading="lazy" alt="Pantalla El grupo: la lista de integrantes, con su turno y quién va al día o atrasado.">
+          <img src="img/circulo.png" width="742" height="1610" loading="lazy" alt="Pantalla del círculo: la rueda en la semana 6 de 15 y el botón para aportar.">
+          <img src="img/turno.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu turno: bote de $9,000, menos comisiones, recibes $8,865.">
+        </div>
+        <p class="nota">Pantallas del diseño de la app, con datos de ejemplo. La versión final puede cambiar.</p>
+      </div>
+    </section>
+
+    <section id="cuenta" class="seccion hielo">
+      <div class="ancho">
+        <h2 class="titulo-centrado">Haz <em>la cuenta de tu círculo</em></h2>
+        <div class="cuenta">
+          <form class="tarjeta" onsubmit="return false" aria-label="Calcula tu círculo">
+            <div class="rueda">
+              <svg id="rueda" viewBox="0 0 320 320" aria-hidden="true"></svg>
+              <div class="rueda-centro" aria-live="polite">
+                <span>Semana <b id="r-turno">9</b>, recibes</span>
+                <strong id="r-recibes">$8,865</strong>
+                <span id="r-detalle">ya con comisiones</span>
+              </div>
+            </div>
+            <ul class="leyenda">
+              <li><i class="p-antes"></i>Cobran antes que tú</li>
+              <li><i class="p-tuyo"></i>Tu turno</li>
+              <li><i class="p-despues"></i>Cobran después</li>
+            </ul>
+            <div class="controles">
+              <label class="campo campo-ancho" for="turno">
+                <span>Si te tocara la semana <b id="v-turno">9</b></span>
+                <input id="turno" type="range" min="1" max="15" value="9">
+              </label>
+              <div class="campo" role="group" aria-labelledby="et-personas">
+                <span id="et-personas">Personas</span>
+                <div class="contador">
+                  <button type="button" id="menos" aria-label="Una persona menos">−</button>
+                  <output id="personas" aria-live="polite">15</output>
+                  <button type="button" id="mas" aria-label="Una persona más">+</button>
+                </div>
+              </div>
+              <label class="campo" for="cuota">
+                <span>Cuota semanal, en pesos</span>
+                <input id="cuota" type="text" inputmode="numeric" maxlength="6" value="600" autocomplete="off">
+              </label>
+            </div>
+            <noscript><p class="nota">Activa JavaScript para cambiar el ejemplo.</p></noscript>
+          </form>
+
+          <div class="tarjeta">
+            <table>
+              <caption><span id="t-resumen">15 personas, $600 por semana</span></caption>
+              <tbody>
+                <tr><th scope="row">Cada aporte <small>cuota más 0.5%</small></th><td id="t-semana">$603.00</td></tr>
+                <tr><th scope="row">Bote en tu turno</th><td id="t-bote">$9,000.00</td></tr>
+                <tr><th scope="row">Comisión Órbita <small>1% del bote</small></th><td id="t-orbita">−$90.00</td></tr>
+                <tr><th scope="row">Comisión de retiro <small>fija</small></th><td id="t-retiro">−$45.00</td></tr>
+                <tr class="total"><th scope="row">Recibes</th><td id="t-recibes">$8,865.00</td></tr>
+                <tr><th scope="row">Comisiones en todo el círculo</th><td id="t-total">$180.00</td></tr>
+              </tbody>
+            </table>
+            <p class="nota">Es un ejemplo. En la app, tu turno depende de tu historial: quien apenas empieza cobra más tarde o deja una garantía. Órbita no paga intereses por lo que aportas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion centrada">
+      <div class="ancho">
+        <h2>Y si <em>algo sale mal</em></h2>
+        <div class="casos">
+          <div>
+            <h3>Alguien deja de pagar</h3>
+            <p>Un Fondo de Protección cubre una parte: el 70% de la cuota que faltó, en máximo dos casos por círculo. No cubre todo, así que arma tu círculo con gente en quien confías.</p>
+          </div>
+          <div>
+            <h3>Pierdes tu teléfono</h3>
+            <p>Dos personas de tu círculo confirman que eres tú. Por si alguien quisiera hacerse pasar por ti, los retiros se detienen 72 horas.</p>
+          </div>
+          <div>
+            <h3>Ya no recuerdas quién pagó</h3>
+            <p>No hace falta: cada aporte queda registrado y todo el grupo ve la misma lista.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="preguntas" class="seccion hielo">
+      <div class="ancho preguntas">
+        <h2 class="titulo-centrado">Preguntas <em>frecuentes</em></h2>
+        <details>
+          <summary>¿Ya la puedo usar?</summary>
+          <p>Todavía no. La app está en desarrollo y funciona con datos de ejemplo. Antes de manejar dinero real faltan, entre otras cosas, una auditoría de los programas que lo apartan y una opinión legal.</p>
+        </details>
+        <details>
+          <summary>¿Órbita es un banco?</summary>
+          <p>No. Órbita no recibe ni guarda tu dinero, no presta y no paga intereses. Ofrece el programa con el que tu grupo se organiza.</p>
+        </details>
+        <details>
+          <summary>¿Puedo entrar a un círculo de gente que no conozco?</summary>
+          <p>No es la idea. Los círculos se forman entre personas que ya se conocen: familia, vecinos del mercado, compañeros de trabajo.</p>
+        </details>
+        <details>
+          <summary>¿Tengo que saber de criptomonedas?</summary>
+          <p>No. En la app ves pesos, una rueda con los turnos y botones. Entras con tu teléfono y confirmas con tu huella o tu cara.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="seccion">
+      <div class="ancho cierre">
+        <div class="cierre-texto">
+          <h2>¿Tu grupo <em>ya ahorra así?</em></h2>
+          <p>Mándales esta página y vean juntos cómo quedaría su círculo.</p>
+          <figure class="mensaje">
+            <figcaption>Esto es lo que se manda</figcaption>
+            <blockquote id="vista-mensaje">Mira esto: Órbita, círculos de ahorro sin que nadie guarde el dinero. Todavía está en desarrollo.</blockquote>
+          </figure>
+          <a class="boton boton-claro" data-compartir href="https://wa.me/">Mandárselo a mi grupo</a>
+        </div>
+        <svg class="escena" data-escena="compartir" role="img" aria-label="Ilustración: desde un teléfono salen mensajes hacia las personas del grupo."></svg>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie ancho">
+    <p>Órbita es un proyecto en desarrollo para México, construido sobre la red Stellar. Esta página es informativa: no es una oferta de servicios financieros.</p>
+  </footer>
+
+  <script src="calculo.js"></script>
+  <script src="pagina.js"></script>
+  <script src="escena.js"></script>
+  <script src="barra.js"></script>
+</body>
+</html>
