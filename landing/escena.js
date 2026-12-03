@@ -27,7 +27,7 @@
 
   // Los degradados se definen una sola vez para todas las ilustraciones.
   function definiciones() {
-    const svg = el(document.body, 'svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute' });
+    const svg = el(document.body, 'svg', { width: 0, height: 0, 'aria-hidden': 'true', class: 'definiciones' });
     const defs = el(svg, 'defs');
     const lineal = (id, paradas) => {
       const g = el(defs, 'linearGradient', { id, x1: 0, x2: 1, y1: 0, y2: 0 });

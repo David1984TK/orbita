@@ -96,6 +96,8 @@
     $('t-total').textContent = monto(r.comisionesEnTotal);
   }
 
+  // La calculadora no manda nada: Enter no debe recargar la página.
+  campoCuota.form.addEventListener('submit', (evento) => evento.preventDefault());
   campoCuota.addEventListener('input', () => {
     campoCuota.value = campoCuota.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6);
     actualizar();

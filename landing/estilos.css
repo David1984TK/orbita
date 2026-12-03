@@ -168,6 +168,7 @@ a { color: var(--cobalto); }
 .estado { font-size: 0.9rem; margin: 20px 0 0; max-width: 44ch; }
 
 .escena { display: block; width: 100%; height: auto; overflow: visible; }
+.definiciones { position: absolute; }
 .portada-escena { text-align: right; min-width: 0; }
 .pausa {
   min-height: 44px;
