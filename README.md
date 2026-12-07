@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="92" alt="Órbita">
+  <img src="design/logo.svg" width="92" alt="Órbita">
 </p>
 
 <h1 align="center">Órbita</h1>
@@ -14,7 +14,7 @@
 </p>
 
 **Estado:** base del proyecto creada (app y contratos compilan). Siguiente paso:
-el spike de passkeys, Etapa 0 del [roadmap](#roadmap).
+el spike de la wallet con Pollar, Etapa 0 del [roadmap](#roadmap).
 
 ---
 
@@ -54,8 +54,8 @@ Por eso el problema no es construir la app. Es construirla sin custodiar.
 ## Cómo se resuelve
 
 El dinero vive en un contrato Soroban cuyas reglas de liberación se escriben
-antes del primer depósito, y cada usuario controla su propia llave mediante
-passkey.
+antes del primer depósito, y cada usuario controla su propia llave con una
+wallet de [Pollar](https://docs.pollar.xyz/) en modo de auto-custodia.
 
 ### Los tres mecanismos de confianza
 
@@ -76,10 +76,11 @@ De ahí salen la posición asignada y el colateral exigido.
 
 ### Acceso
 
-Móvil, con passkey (huella o Face ID) y sin frase semilla — soporte nativo de
-Stellar desde el Protocolo 21. El usuario nunca ve las palabras *wallet*,
-*frase semilla*, *gas* ni *XLM*: ve pesos, una rueda con el turno de cada quien,
-y un botón. Órbita patrocina las comisiones de red.
+Móvil, con una wallet de Pollar y sin frase semilla. Se usará en modo de
+auto-custodia: ni Órbita ni un proveedor pueden mover el dinero por su cuenta.
+El usuario nunca ve las palabras *wallet*, *frase semilla*, *gas* ni *XLM*: ve
+pesos, una rueda con el turno de cada quien, y un botón. Órbita patrocina las
+comisiones de red mediante Pollar.
 
 ### Lo que no resuelve
 
@@ -104,15 +105,15 @@ los textos son los mismos.
 El símbolo es una **Ó cuyo acento es el turno**. Nace del nombre, y el punto
 ámbar es el mismo color que marca tu semana dentro de la app.
 
-![Marca Órbita](docs/marca.png)
+![Marca Órbita](design/marca.png)
 
 ### Entrar
 
 Teléfono, código por WhatsApp, creación de la llave con Face ID y verificación
-de identidad. La passkey no es solo un login: **es la clave que firma las
-transacciones en la red**, y vive en el chip seguro del teléfono.
+de identidad. La llave no es solo un login: **es la que firma las
+transacciones en la red**.
 
-![Pantallas de entrada](docs/pantallas-entrar.png)
+![Pantallas de entrada](design/pantallas-entrar.png)
 
 ### Uso diario
 
@@ -123,7 +124,7 @@ abre "Mis círculos" para cambiar de uno a otro. Las pantallas respetan la barra
 de estado, la isla y la barra de gestos del teléfono, y las de entrada hacen
 scroll en pantallas chicas.
 
-![Pantallas de uso diario](docs/pantallas-uso.png)
+![Pantallas de uso diario](design/pantallas-uso.png)
 
 ### Recuperar el acceso
 
@@ -132,7 +133,7 @@ factor más fuerte disponible y que ningún banco tiene: **el grupo**. Dos
 integrantes confirman que eres tú, y el retiro queda congelado 72 horas por si
 alguien te suplantó.
 
-![Pantallas de recuperación](docs/pantallas-recuperar.png)
+![Pantallas de recuperación](design/pantallas-recuperar.png)
 
 ---
 
@@ -179,7 +180,7 @@ ninguna de las partes puede alterar.
 | Piso de dispositivo | Android 10+ · iOS 15+ |
 | Contratos | Soroban (Rust) |
 | Servidor | TypeScript sobre Node — se construye en la Etapa 3. Nunca guarda llaves de usuarios |
-| Autenticación | Passkeys / smart wallets de Stellar — sin frase semilla |
+| Wallet | [Pollar](https://docs.pollar.xyz/) (`@pollar/react-native`) en auto-custodia — sin frase semilla |
 | Rendimiento | [Blend](https://www.blend.capital/) — soporta USDC, XLM, EURC y AQUA |
 | Rampa fiat | Anchors de Stellar para entrada y salida a moneda local |
 
@@ -187,32 +188,32 @@ Una sola identidad visual en ambas plataformas. Lo que se adapta es la
 envoltura del sistema: tipografía (SF en iOS, Roboto en Android), gesto de
 volver, barra inferior y realimentación táctil.
 
-> **Riesgo abierto:** el SDK oficial [passkey-kit](https://github.com/stellar/passkey-kit)
-> está construido sobre WebAuthn, que no existe en React Native. Las piezas
-> nativas existen ([react-native-passkey](https://www.npmjs.com/package/react-native-passkey),
-> verificación secp256r1 en Soroban desde el Protocolo 21) pero el pegamento
-> entre ambas hay que escribirlo. **Se prueba en un spike antes de construir
-> cualquier interfaz.**
+> **Riesgo abierto:** Pollar todavía no está integrado y falta comprobar que su
+> wallet pueda firmar llamadas a un contrato Soroban desde React Native, en
+> auto-custodia. **Se prueba en un spike antes de conectar las pantallas.**
 
 ### Estructura
 
 ```
-app/                       Cliente móvil (Expo + TypeScript)
-  App.tsx                  Punto de entrada
-  src/
-    theme/                 Colores de la marca
-    domain/                Tipos del círculo, exposición neta, la rueda (semanas, turnos, fechas y montos), el desglose del aporte y del retiro, el grupo (quién va al día), cómo se crea un círculo y cómo se llena, la lista de círculos de la persona (cuál se ve, cómo se actualiza uno), las reglas de la recuperación del acceso y validación del teléfono y del código
-    components/            Piezas reutilizables (logo, rueda, medidor, barra de pestañas, avisos flotantes en pila, selector de círculo, margen de abajo para la barra de gestos, rayitas de progreso, ícono de Face ID / huella)
-    screens/               Pantallas — las cuatro de entrada (teléfono, código, llave e identidad), "Mi círculo" con su barra de pestañas, "Aportar", "Tu turno" (retirar), "El grupo", "Mi historial", "Nuevo círculo" y "Mis círculos", las cinco de recuperar el acceso y "Formando tu círculo"
-    servicios/             Verificación por WhatsApp, llave, identidad, círculos, aportes, retiros, historial, recuperación y compartir: interfaz y versión simulada solo para desarrollo
+apps/
+  mobile/                  Cliente móvil, Android e iPhone (Expo + TypeScript)
+    App.tsx                  Punto de entrada
+    src/
+      theme/                 Colores de la marca
+      domain/                Tipos del círculo, exposición neta, la rueda (semanas, turnos, fechas y montos), el desglose del aporte y del retiro, el grupo (quién va al día), cómo se crea un círculo y cómo se llena, la lista de círculos de la persona (cuál se ve, cómo se actualiza uno), las reglas de la recuperación del acceso y validación del teléfono y del código
+      components/            Piezas reutilizables (logo, rueda, medidor, barra de pestañas, avisos flotantes en pila, selector de círculo, margen de abajo para la barra de gestos, rayitas de progreso, ícono de Face ID / huella)
+      screens/               Pantallas — las cuatro de entrada (teléfono, código, llave e identidad), "Mi círculo" con su barra de pestañas, "Aportar", "Tu turno" (retirar), "El grupo", "Mi historial", "Nuevo círculo" y "Mis círculos", las cinco de recuperar el acceso y "Formando tu círculo"
+      servicios/             Verificación por WhatsApp, llave, identidad, círculos, aportes, retiros, historial, recuperación y compartir: interfaz y versión simulada solo para desarrollo
+  landing/                 Página de promoción (HTML, CSS y JavaScript sin compilación), publicada en https://tuorbita.com.mx
 contracts/                 Workspace de Cargo para Soroban
   contracts/
     circulo/               Ciclo de aportes, turnos y liberación
     garantia/              Colateral y cálculo de exposición neta
     reputacion/            Score no transferible
     fondo/                 Fondo de Protección
-landing/                   Página de promoción (HTML, CSS y JavaScript sin compilación), publicada en https://tuorbita.com.mx
-docs/                      Logo y capturas de las pantallas
+design/                    Logo, marca y capturas de las pantallas
+docs/                      Documentación técnica
+privado/                   Plan de negocio y cuestionarios (fuera de git, no se publica)
 ```
 
 > Los cuatro contratos son todavía el ejemplo que genera el CLI de Stellar
@@ -226,7 +227,7 @@ Requisitos: Node 22.13 o superior, Rust con el target `wasm32v1-none`, y el
 
 ```bash
 # App
-cd app
+cd apps/mobile
 npm install
 npm run typecheck     # revisa los tipos
 npm test              # pruebas de la lógica del dominio
@@ -244,18 +245,18 @@ stellar contract build
 
 ### Página de promoción
 
-`landing/` es una página estática, sin dependencias ni paso de compilación.
+`apps/landing/` es una página estática, sin dependencias ni paso de compilación.
 
 ```bash
-python3 -m http.server 8123 --directory landing   # verla en http://localhost:8123
-node --test landing/calculo.test.js               # las cuentas de la calculadora
-cd landing && npx vercel --prod                   # publicarla (no se publica sola)
+python3 -m http.server 8123 --directory apps/landing # verla en http://localhost:8123
+node --test apps/landing/calculo.test.js          # las cuentas de la calculadora
+cd apps/landing && npx vercel --prod              # publicarla (no se publica sola)
 ```
 
-La calculadora repite las comisiones de `app/src/domain/` en
-`landing/calculo.js`: si cambian en la app, hay que cambiarlas ahí. El botón
+La calculadora repite las comisiones de `apps/mobile/src/domain/` en
+`apps/landing/calculo.js`: si cambian en la app, hay que cambiarlas ahí. El botón
 "Avísenme cuando salga" aparece al poner un enlace en `ENLACE_DE_AVISO`
-(`landing/pagina.js`).
+(`apps/landing/pagina.js`).
 
 ### Integración continua
 
@@ -281,7 +282,7 @@ opinión legal por escrito y auditoría de los contratos.
 
 | | Etapa | Qué decide |
 |---|---|---|
-| 0 | Spike de passkeys | Si la arquitectura es viable |
+| 0 | Spike de la wallet con Pollar | Si la arquitectura es viable |
 | 1 | Contratos Soroban | Si las reglas de riesgo aguantan |
 | 2 | App | Si la gente la puede usar |
 | 3 | Integraciones | Si el dinero entra y sale |
@@ -293,22 +294,20 @@ todavía no están definidas.
 
 ---
 
-### Etapa 0 · Spike de passkeys
+### Etapa 0 · Spike de la wallet con Pollar
 
-**Bloqueante.** No se construye ninguna pantalla antes de que esto funcione.
+**Bloqueante.** No se conectan las pantallas antes de que esto funcione.
 
-**Se construye** — proyecto Expo con TypeScript, contrato smart wallet
-desplegado en testnet, y el puente que hoy no existe hecho: tomar la aserción
-WebAuthn que devuelve `react-native-passkey` y formatearla para que el contrato
-la acepte.
+**Se construye** — la integración de `@pollar/react-native` en el proyecto Expo,
+con la wallet en auto-custodia, y una llamada firmada a un contrato de prueba en
+testnet.
 
-**Se prueba** — en un Android 10+ **real** o en un emulador con Google Play
-Services. Las passkeys no funcionan en un emulador pelado.
+**Se prueba** — en teléfonos **reales**: un Android 10+ y un iPhone.
 
-**Avanza cuando** una transacción queda confirmada en testnet, firmada con la
-huella del teléfono, sin frase semilla y sin que el usuario pague gas.
+**Avanza cuando** una llamada al contrato queda confirmada en testnet, firmada
+desde la wallet de Pollar, sin frase semilla y sin que el usuario pague gas.
 
-**Si falla** — se replantea la arquitectura antes de escribir una sola pantalla.
+**Si falla** — se replantea la arquitectura antes de conectar las pantallas.
 La auto-custodia no es negociable: es lo que sostiene la tesis legal.
 
 ---
@@ -353,7 +352,7 @@ sin preguntar qué significa ninguna palabra de la pantalla.
 **Se construye** — Blend para el rendimiento de las garantías, un anchor
 mexicano para la rampa de pesos, el proveedor de KYC y las notificaciones por
 WhatsApp. Aquí entra también el servidor (TypeScript sobre Node), que manda y
-verifica el código de WhatsApp y patrocina las comisiones de red.
+verifica el código de WhatsApp.
 
 **Se prueba** — con dinero real en montos mínimos y únicamente entre gente del
 equipo, antes de tocar dinero ajeno.
@@ -397,4 +396,5 @@ con el rendimiento y la comisión puede empezar a bajar.
 
 ---
 
-La documentación de negocio no se versiona aquí — vive fuera del repo.
+La documentación de negocio no se versiona aquí: vive en `privado/`, que git ignora.
+La app web, el servidor y el código compartido se sumarán como `apps/web/`, `backend/` y `packages/`.

@@ -1,4 +1,4 @@
-// Se corre con:  node --test landing/calculo.test.js
+// Se corre con:  node --test apps/landing/calculo.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { calcular } = require('./calculo.js');
