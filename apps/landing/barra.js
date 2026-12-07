@@ -7,7 +7,7 @@
   const boton = barra.querySelector('.menu-boton');
   const indicador = menu.querySelector('.indicador');
   const enlaces = [...menu.querySelectorAll('a')];
-  const detras = [document.getElementById('contenido'), document.querySelector('.pie')];
+  const atajos = [...document.querySelectorAll('.dock a')];
   const angosta = window.matchMedia('(max-width: 900px)');
 
   document.documentElement.classList.add('con-js');
@@ -26,6 +26,11 @@
       actual = nuevo;
       enlaces.forEach((a) => {
         if (a === actual) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+      // El dock de abajo marca la misma sección.
+      atajos.forEach((a) => {
+        if (actual && a.getAttribute('href') === actual.getAttribute('href')) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
       });
     }
@@ -51,15 +56,32 @@
     document.documentElement.classList.toggle('menu-abierto', abierto);
     boton.setAttribute('aria-expanded', String(abierto));
     boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
-    // Con el menú abierto, lo de atrás no se puede tocar ni recorrer.
-    detras.forEach((parte) => {
-      parte.inert = abierto;
-    });
   }
 
   boton.addEventListener('click', () => abrir(boton.getAttribute('aria-expanded') !== 'true'));
+
+  // En celular no se deja el salto al navegador: primero se cierra el menú y,
+  // cuando ya se pintó cerrado, se va a la sección de golpe.
   menu.addEventListener('click', (evento) => {
-    if (evento.target.closest('a')) abrir(false);
+    const enlace = evento.target.closest('a');
+    if (!enlace || !angosta.matches) return;
+    evento.preventDefault();
+    abrir(false);
+    const destino = document.querySelector(enlace.getAttribute('href'));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        destino.scrollIntoView({ behavior: 'instant', block: 'start' });
+        // Reemplaza la entrada del historial: "atrás" sale de la página, como se espera.
+        history.replaceState(null, '', enlace.getAttribute('href'));
+        // El teclado y el lector de pantalla siguen desde la sección elegida.
+        destino.tabIndex = -1;
+        destino.focus({ preventScroll: true });
+      });
+    });
+  });
+  // Si el foco se va fuera de la barra (con teclado), el menú se cierra.
+  document.addEventListener('focusin', (evento) => {
+    if (!barra.contains(evento.target)) abrir(false);
   });
   document.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape' && boton.getAttribute('aria-expanded') === 'true') {

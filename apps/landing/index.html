@@ -39,16 +39,33 @@
     <section class="portada">
       <div class="ancho portada-fila">
         <div>
+          <p class="etiqueta vidrio"><i aria-hidden="true"></i>En desarrollo para México</p>
           <h1>Ahorren en círculo sin que <em>nadie guarde el dinero</em></h1>
           <p class="entrada">De 5 a 15 personas que ya se conocen ponen una cuota cada semana, y cada semana una recibe el total.</p>
           <div class="acciones">
             <a class="boton" data-compartir href="https://wa.me/">Mandárselo a mi grupo</a>
+            <a class="boton boton-vidrio" href="#como-funciona">Ver cómo funciona</a>
             <a class="boton boton-suave" data-aviso hidden>Avísenme cuando salga</a>
           </div>
           <p class="estado">Órbita todavía se está construyendo. Aún no se puede descargar ni recibe dinero.</p>
         </div>
         <div class="portada-escena">
-          <svg class="escena" data-escena="circulo" role="img" aria-label="Ilustración: ocho personas en círculo ponen su cuota en un bote al centro, y una de ellas la recibe."></svg>
+          <div class="telefono-hero">
+            <svg class="orbitas" viewBox="0 0 560 700" aria-hidden="true">
+              <circle cx="280" cy="350" r="190" fill="none" stroke="rgba(47,75,216,.28)" stroke-width="1.5"/>
+              <circle cx="280" cy="350" r="250" fill="none" stroke="rgba(47,75,216,.2)" stroke-width="1.5"/>
+              <circle cx="115" cy="255" r="7" fill="#2f4bd8"/><circle cx="375" cy="514" r="7" fill="#2f4bd8"/><circle cx="458" cy="285" r="7" fill="#2f4bd8"/>
+              <circle cx="405" cy="133" r="7" fill="#2f4bd8"/><circle cx="88" cy="510" r="7" fill="#2f4bd8"/><circle cx="45" cy="264" r="7" fill="#2f4bd8"/>
+              <circle cx="515" cy="435" r="10" fill="#e08700" stroke="#fff" stroke-width="3"/>
+            </svg>
+            <div class="telefono-marco">
+              <img src="img/circulo.png" width="742" height="1610" alt="Pantalla del círculo: la rueda en la semana 6 de 15 y el botón para aportar.">
+            </div>
+            <!-- Datos de ejemplo que repiten lo que ya dice la pantalla: el lector de pantalla los salta. -->
+            <p class="chip chip-semana" aria-hidden="true"><i></i>Semana 6 de 15</p>
+            <p class="chip chip-turno" aria-hidden="true"><i class="tuyo"></i>Tu turno: semana 9</p>
+            <p class="chip chip-bote" aria-hidden="true"><small>Recibes</small><strong>$8,865</strong><small>ya con comisiones, ejemplo</small></p>
+          </div>
           <button type="button" id="pausa" class="pausa" hidden>Pausar animación</button>
         </div>
       </div>
@@ -75,17 +92,17 @@
         <h2>Tu círculo, <em>en 3 pasos</em></h2>
         <ol class="pasos">
           <li>
-            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="7"/><path d="M5 39c0-8 6-13 13-13s13 5 13 13"/><circle cx="34" cy="19" r="5.5"/><path d="M34 29c6 0 10 4 10 10"/></svg>
+            <span class="icono"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="7"/><path d="M5 39c0-8 6-13 13-13s13 5 13 13"/><circle cx="34" cy="19" r="5.5"/><path d="M34 29c6 0 10 4 10 10"/></svg></span>
             <h3>Armas tu círculo</h3>
             <p>Eliges cuántas personas y cuánto ponen. Invitas por WhatsApp a quienes ya conoces.</p>
           </li>
           <li>
-            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="30" rx="5"/><path d="M8 21h32M16 7v9M32 7v9M18 31l4 4 8-8"/></svg>
+            <span class="icono"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="12" width="32" height="30" rx="5"/><path d="M8 21h32M16 7v9M32 7v9M18 31l4 4 8-8"/></svg></span>
             <h3>Pones tu cuota cada semana</h3>
             <p>Ves la cuota, la comisión y el total. Confirmas con tu huella o tu cara.</p>
           </li>
           <li>
-            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v23M14 21l10 10 10-10M8 33v5a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-5"/></svg>
+            <span class="icono"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v23M14 21l10 10 10-10M8 33v5a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-5"/></svg></span>
             <h3>Llega tu turno</h3>
             <p>Esa semana recibes el bote. Sigues aportando hasta que cada persona haya cobrado.</p>
           </li>
@@ -126,11 +143,85 @@
     <section class="seccion centrada">
       <div class="ancho">
         <h2>Pensada para <em>tu teléfono</em></h2>
-        <div class="telefonos">
-          <img src="img/grupo.png" width="742" height="1610" loading="lazy" alt="Pantalla El grupo: la lista de integrantes, con su turno y quién va al día o atrasado.">
-          <img src="img/circulo.png" width="742" height="1610" loading="lazy" alt="Pantalla del círculo: la rueda en la semana 6 de 15 y el botón para aportar.">
-          <img src="img/turno.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu turno: bote de $9,000, menos comisiones, recibes $8,865.">
+        <p>El camino completo: entrar, usar tu círculo y recuperar tu acceso si pierdes el teléfono.</p>
+
+        <div class="carrusel" role="region" aria-roledescription="carrusel" aria-label="Pantallas de la app">
+          <div class="carrusel-tabs vidrio" role="group" aria-label="Ir a una parte de la app" hidden>
+            <button type="button" data-grupo="entrar" aria-pressed="true">Entrar</button>
+            <button type="button" data-grupo="usar" aria-pressed="false">Usar</button>
+            <button type="button" data-grupo="recuperar" aria-pressed="false">Recuperar</button>
+          </div>
+
+          <ul class="carrusel-pista" tabindex="0" aria-label="Pantallas, desliza hacia los lados">
+            <li class="pantalla" data-grupo="entrar">
+              <img src="img/entrar-telefono.png" width="742" height="1610" alt="Pantalla de inicio: el logotipo de Órbita, el campo para escribir tu número de teléfono y el botón Continuar.">
+              <p><b>Tu teléfono</b><span>Entras con tu número, sin correo ni contraseña.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="entrar">
+              <img src="img/entrar-codigo.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu código: seis casillas para el código de verificación que llega por WhatsApp.">
+              <p><b>Tu código</b><span>Te llega por WhatsApp, no por SMS.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="entrar">
+              <img src="img/entrar-llave.png" width="742" height="1610" loading="lazy" alt="Pantalla Crea tu llave: explica que tu rostro abre Órbita, con el botón Activar Face ID.">
+              <p><b>Tu llave</b><span>Tu cara abre la app. No hay contraseña que recordar.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="entrar">
+              <img src="img/entrar-identidad.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu identidad: tres pasos para verificarte, foto de tu INE, una selfie y tu domicilio.">
+              <p><b>Tu identidad</b><span>La ley la pide para mover dinero. Se hace una sola vez.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/nuevo.png" width="742" height="1610" loading="lazy" alt="Pantalla Nuevo círculo: nombre, integrantes, cuota semanal y un resumen de lo que aporta y recibe cada quien.">
+              <p><b>Crear un círculo</b><span>Quien organiza ve las cuentas antes de invitar.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/circulo.png" width="742" height="1610" loading="lazy" alt="Pantalla del círculo: la rueda en la semana 6 de 15 y el botón para aportar.">
+              <p><b>Mi círculo</b><span>En qué semana van y cuándo te toca.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/aportar.png" width="742" height="1610" loading="lazy" alt="Pantalla Aportar: la cuota de $600 más la comisión de $3 suman $603, con el botón para confirmar.">
+              <p><b>Aportar</b><span>La comisión se ve antes de pagar, desglosada.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/grupo.png" width="742" height="1610" loading="lazy" alt="Pantalla El grupo: la lista de integrantes, con su turno y quién va al día o atrasado.">
+              <p><b>El grupo</b><span>Quién ya puso y quién falta, sin dudas.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/turno.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu turno: bote de $9,000, menos comisiones, recibes $8,865.">
+              <p><b>Tu turno</b><span>Cuánto recibes, con las comisiones a la vista.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="usar">
+              <img src="img/historial.png" width="742" height="1610" loading="lazy" alt="Pantalla Mi historial: un medidor de 340 puntos, nivel Básico, y los pagos a tiempo.">
+              <p><b>Mi historial</b><span>Te dice desde qué turno puedes cobrar.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="recuperar">
+              <img src="img/recuperar-inicio.png" width="742" height="1610" loading="lazy" alt="Pantalla Recuperar mi acceso: los tres pasos para volver a entrar y el campo del número de teléfono.">
+              <p><b>Perdí mi teléfono</b><span>La app te dice qué va a pasar y cuánto tarda.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="recuperar">
+              <img src="img/recuperar-selfie.png" width="742" height="1610" loading="lazy" alt="Pantalla Mírate a la cámara: un círculo para la selfie y las instrucciones para mover la cabeza.">
+              <p><b>Tu selfie</b><span>Se compara con la foto de tu registro.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="recuperar">
+              <img src="img/recuperar-grupo.png" width="742" height="1610" loading="lazy" alt="Pantalla Tu grupo confirma: tres personas del círculo con el estado de su confirmación.">
+              <p><b>Tu grupo confirma</b><span>Personas de tu círculo avisan que eres tú.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="recuperar">
+              <img src="img/recuperar-aviso.png" width="742" height="1610" loading="lazy" alt="Pantalla oscura que ve otra persona del círculo: un aviso de que alguien perdió su teléfono y los botones para confirmar o no reconocerlo.">
+              <p><b>Lo que ve el grupo</b><span>A quien confirma le llega un aviso y puede decir que no.</span></p>
+            </li>
+            <li class="pantalla" data-grupo="recuperar">
+              <img src="img/recuperar-listo.png" width="742" height="1610" loading="lazy" alt="Pantalla Recuperaste tu acceso: tu círculo sigue igual y los retiros esperan 72 horas por seguridad.">
+              <p><b>Ya entraste</b><span>Por seguridad, los retiros esperan 72 horas.</span></p>
+            </li>
+          </ul>
+
+          <div class="carrusel-pie" hidden>
+            <button type="button" class="carrusel-flecha vidrio" data-ant aria-label="Pantalla anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <p class="carrusel-cuenta" aria-live="polite"><b>1</b> de 15</p>
+            <button type="button" class="carrusel-flecha vidrio" data-sig aria-label="Pantalla siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
         </div>
+
         <p class="nota">Pantallas del diseño de la app, con datos de ejemplo. La versión final puede cambiar.</p>
       </div>
     </section>
@@ -254,9 +345,26 @@
     <p>Órbita es un proyecto en desarrollo para México, construido sobre la red Stellar. Esta página es informativa: no es una oferta de servicios financieros.</p>
   </footer>
 
+  <!-- Solo en celular: atajos abajo, como la barra de pestañas de iOS. -->
+  <nav class="dock" aria-label="Atajos">
+    <a href="#como-funciona">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.4"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><circle cx="17" cy="10" r="2.7"/><path d="M17 15c3 0 5 2 5 5"/></svg>
+      Cómo funciona
+    </a>
+    <a href="#cuenta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12.5h2M14 12.5h2M8 16.5h2M14 16.5h2"/></svg>
+      Haz tu cuenta
+    </a>
+    <a href="#preguntas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>
+      Preguntas
+    </a>
+  </nav>
+
   <script src="calculo.js"></script>
   <script src="pagina.js"></script>
   <script src="escena.js"></script>
   <script src="barra.js"></script>
+  <script src="carrusel.js"></script>
 </body>
 </html>
