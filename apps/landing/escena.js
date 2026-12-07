@@ -321,9 +321,10 @@
   // El movimiento se puede pausar, y no arranca si el sistema pide reducirlo.
   const boton = document.getElementById('pausa');
   let enPausa = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fueraDeVista = new Set();
   function aplicar() {
     dibujos.forEach((svg) => {
-      if (enPausa) {
+      if (enPausa || fueraDeVista.has(svg)) {
         // En pausa desde el inicio, se adelanta para que se vean las monedas.
         if (svg.getCurrentTime() < 0.1) svg.setCurrentTime(1.6);
         svg.pauseAnimations();
@@ -337,6 +338,17 @@
     aplicar();
   });
   aplicar();
+
+  if ('IntersectionObserver' in window) {
+    const vigia = new IntersectionObserver((entradas) => {
+      entradas.forEach((e) => {
+        if (e.isIntersecting) fueraDeVista.delete(e.target);
+        else fueraDeVista.add(e.target);
+      });
+      aplicar();
+    }, { rootMargin: '100px' });
+    dibujos.forEach((svg) => vigia.observe(svg));
+  }
 
   // Las tarjetas de preguntas entran una tras otra al llegar a ellas.
   const preguntas = document.querySelector('.burbujas');
