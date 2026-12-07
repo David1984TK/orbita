@@ -1,5 +1,5 @@
 // Las cuentas de la calculadora de la página. Repiten las reglas de la app
-// (app/src/domain/aporte.ts y retiro.ts): si cambian allá, cambian aquí.
+// (apps/mobile/src/domain/aporte.ts y retiro.ts): si cambian allá, cambian aquí.
 // calculo.test.js revisa que den lo mismo que los ejemplos del diseño.
 
 (function (raiz) {

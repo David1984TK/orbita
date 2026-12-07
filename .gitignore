@@ -1,11 +1,7 @@
 .DS_Store
 
-# Documentación y diseño — viven local, fuera del repo
-orbita-plan-negocio.html
-orbita-sistema-diseno.html
-orbita-recuperacion.html
-preguntas-abiertas.md
-cuestionario.md
+# Documentos privados (plan de negocio, cuestionarios): viven local, fuera del repo
+privado/
 
 # Dependencias
 node_modules/
