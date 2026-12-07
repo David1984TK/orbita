@@ -334,6 +334,9 @@
       } else svg.unpauseAnimations();
     });
     boton.textContent = enPausa ? 'Reanudar animación' : 'Pausar animación';
+    // Otros adornos (las partículas de la portada) siguen la misma pausa.
+    document.documentElement.classList.toggle('en-pausa', enPausa);
+    document.dispatchEvent(new CustomEvent('orbita:pausa'));
   }
   boton.hidden = false;
   boton.addEventListener('click', () => {
