@@ -48,9 +48,10 @@
     bola('b-sombra', 'rgba(41,56,120,0.28)', 'rgba(41,56,120,0)');
   }
 
-  function sombra(padre, x, y, r, z = 0) {
+  // `luz` corre la sombra hacia un lado; con 0 queda justo debajo del objeto.
+  function sombra(padre, x, y, r, z = 0, luz = 0.25) {
     const [X, Y] = P(x, y, z);
-    el(padre, 'ellipse', { cx: X + r * 0.25, cy: Y + r * 0.12, rx: r * 1.7, ry: r, fill: 'url(#b-sombra)' });
+    el(padre, 'ellipse', { cx: X + r * luz, cy: Y + r * 0.12, rx: r * 1.7, ry: r, fill: 'url(#b-sombra)' });
   }
 
   function cilindro(padre, x, y, z, r, h, tono = 'blanco') {
@@ -208,7 +209,10 @@
       tubo(svg, `M ${xy(0, 0)} L ${xy(0, -150)}`);
       viajera(svg, `M ${xy(-160, 40, 6)} L ${xy(-30, 40, 6)}`, 'cobalto', 0, 2.6);
       viajera(svg, `M ${xy(-160, 40, 6)} L ${xy(-30, 40, 6)}`, 'cobalto', 1.3, 2.6);
-      sombra(svg, 0, 0, 80);
+      // Del otro lado también llegan cuotas: las de los demás del grupo.
+      viajera(svg, `M ${xy(0, -150, 6)} L ${xy(0, -30, 6)}`, 'cobalto', 0.6, 2.6);
+      viajera(svg, `M ${xy(0, -150, 6)} L ${xy(0, -30, 6)}`, 'cobalto', 1.9, 2.6);
+      sombra(svg, 0, 0, 80, 0, 0);
       caja(svg, -70, -70, 0, 140, 140, 14);
       frasco(svg, 0, 0, 14, 6);
       flotante(svg, (g) => {
@@ -218,7 +222,6 @@
         el(g, 'circle', { cx: X, cy: Y + 4, r: 5, fill: '#fff' });
         el(g, 'rect', { x: X - 2, y: Y + 6, width: 4, height: 10, rx: 2, fill: '#fff' });
       });
-      flotante(svg, (g) => esfera(g, 90, -60, 70, 11, 'cobalto'), 10, 4, 0.5);
     },
 
     // Todo el grupo a la vista: un tablero con quién ya puso.
