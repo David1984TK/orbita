@@ -77,7 +77,7 @@ export const enFormacion = {
   nombre: 'Familia Ortiz',
   integrantes: 6,
   cuota: 1000,
-  enlace: 'tuorbita.com.mx/c/familia-ortiz',
+  enlace: 'tuorbita.com.mx/app/c/familia-ortiz',
   entraron: [
     { nombre: 'Tú', iniciales: 'Tú', cuando: 'Creaste el círculo', esYo: true },
     { nombre: 'Carmen Ortiz', iniciales: 'CO', cuando: 'Ayer' },

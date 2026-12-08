@@ -7,7 +7,10 @@ import react from '@vitejs/plugin-react';
 // Cuando exista `packages/`, este alias apuntará al paquete compartido.
 const dominio = fileURLToPath(new URL('../mobile/src/domain', import.meta.url));
 
+// La app vive en tuorbita.com.mx/app: se compila con esa base y se copia dentro
+// de la landing al publicar (`npm run build:landing`).
 export default defineConfig({
+  base: '/app/',
   plugins: [react()],
   resolve: {
     alias: { '@dominio': dominio },

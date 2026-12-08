@@ -1,1 +1,4 @@
 .vercel
+
+# La app web compilada (npm run build:landing en apps/app-web)
+app/

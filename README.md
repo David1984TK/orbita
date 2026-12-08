@@ -253,6 +253,9 @@ node --test apps/landing/calculo.test.js          # las cuentas de la calculador
 cd apps/landing && npx vercel --prod              # publicarla (no se publica sola)
 ```
 
+La app web se publica junto con la landing en `tuorbita.com.mx/app`: antes de
+`npx vercel --prod`, corre `npm run build:landing` en `apps/app-web` (ver su README).
+
 La calculadora repite las comisiones de `apps/mobile/src/domain/` en
 `apps/landing/calculo.js`: si cambian en la app, hay que cambiarlas ahí. El botón
 "Avísenme cuando salga" aparece al poner un enlace en `ENLACE_DE_AVISO`
