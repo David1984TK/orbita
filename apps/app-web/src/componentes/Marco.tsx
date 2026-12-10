@@ -3,7 +3,8 @@
 
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { circuloActual, misCirculos } from '../datos/ejemplo';
+import type { ResumenDeCirculo } from '../api';
+import { useSesion } from '../sesion';
 import { Icono, type NombreIcono } from './Icono';
 import { Fondo, Simbolo } from './Marca';
 
@@ -16,7 +17,12 @@ const secciones: { a: string; texto: string; corto: string; icono: NombreIcono }
 
 const claseActiva = ({ isActive }: { isActive: boolean }) => (isActive ? 'activo' : undefined);
 
+/** Un círculo lleno va a "Mi círculo"; uno que se está llenando, a su pantalla de invitar. */
+const rutaDe = (c: ResumenDeCirculo) => (c.estado === 'completo' ? '/' : `/circulos/${c.id}`);
+
 function Lateral() {
+  const { circulos: todos } = useSesion();
+  const circulos = todos?.filter((c) => c.estado !== 'cancelado');
   return (
     <aside className="lateral vidrio" aria-label="Navegación">
       <Link to="/" className="lateral-marca">
@@ -36,15 +42,9 @@ function Lateral() {
         Mis círculos<span>Ver todos</span>
       </Link>
       <nav className="nav" aria-label="Mis círculos">
-        {misCirculos.enCurso.map((c) => (
-          <Link key={c.id} to={c.id === circuloActual.id ? '/' : '/circulos'} style={c.id === circuloActual.id ? { fontWeight: 600 } : undefined}>
-            <span className="punto" aria-hidden="true" />
-            {c.nombre}
-          </Link>
-        ))}
-        {misCirculos.formando.map((c) => (
-          <NavLink key={c.id} to={`/circulos/${c.id}`} className={claseActiva}>
-            <span className="punto punto-vacio" aria-hidden="true" />
+        {(circulos ?? []).map((c) => (
+          <NavLink key={c.id} to={rutaDe(c)} end className={claseActiva}>
+            <span className={`punto${c.estado === 'completo' ? '' : ' punto-vacio'}`} aria-hidden="true" />
             {c.nombre}
           </NavLink>
         ))}

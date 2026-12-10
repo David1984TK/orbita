@@ -1,0 +1,10 @@
+{
+  "//": "El dominio es TypeScript puro y lo importan también la web y el servidor. Con este archivo, quien lo compile no hereda `expo/tsconfig.base` de apps/mobile, que solo existe si se instaló la app móvil.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true
+  }
+}

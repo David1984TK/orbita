@@ -3,15 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { desgloseDeAporte, PORCENTAJE_DE_COMISION } from '@dominio/aporte';
 import { MAX_INTEGRANTES, MAX_NOMBRE, MIN_INTEGRANTES } from '@dominio/nuevoCirculo';
 import { COMISION_DE_RETIRO, desgloseDeRetiro, PORCENTAJE_COMISION_ORBITA } from '@dominio/retiro';
+import { api, ErrorApi } from '../api';
 import { Icono } from '../componentes/Icono';
 import { Cabecera, Marco } from '../componentes/Marco';
 import { pesos } from '../dinero';
+import { useSesion } from '../sesion';
 
 const CUOTAS = [300, 500, 600, 1000];
 
 export function NuevoCirculo() {
   const navegar = useNavigate();
-  const [nombre, setNombre] = useState('Familia Ortiz');
+  const { recargarCirculos } = useSesion();
+  const [nombre, setNombre] = useState('');
+  const [creando, setCreando] = useState(false);
+  const [errorApi, setErrorApi] = useState<string | null>(null);
   const [integrantes, setIntegrantes] = useState(6);
   const [cuota, setCuota] = useState(1000);
   const [intentado, setIntentado] = useState(false);
@@ -21,12 +26,19 @@ export function NuevoCirculo() {
   const nombreLimpio = nombre.trim();
   const errorNombre = intentado && nombreLimpio.length === 0 ? 'Ponle un nombre a tu círculo.' : null;
 
-  const crear = () => {
+  const crear = async () => {
     setIntentado(true);
-    if (nombreLimpio.length === 0) return;
-    // Aquí se crearía el círculo en el contrato. Mientras tanto, se va al
-    // círculo de ejemplo que se está llenando.
-    navegar('/circulos/familia-ortiz');
+    setErrorApi(null);
+    if (nombreLimpio.length === 0 || creando) return;
+    setCreando(true);
+    try {
+      const circulo = await api.crearCirculo({ nombre: nombreLimpio, integrantes, cuota, moneda: 'pesos' });
+      await recargarCirculos();
+      navegar(`/circulos/${circulo.id}`);
+    } catch (e) {
+      setErrorApi(e instanceof ErrorApi ? e.mensaje : 'Algo salió mal. Intenta de nuevo.');
+      setCreando(false);
+    }
   };
 
   return (
@@ -39,7 +51,7 @@ export function NuevoCirculo() {
           style={{ flex: '3 1 420px', display: 'flex', flexDirection: 'column', gap: 24 }}
           onSubmit={(e) => {
             e.preventDefault();
-            crear();
+            void crear();
           }}
           noValidate
         >
@@ -130,8 +142,13 @@ export function NuevoCirculo() {
             {PORCENTAJE_COMISION_ORBITA}%) y {pesos(COMISION_DE_RETIRO)} del envío al banco.
           </p>
           <div style={{ flex: 1 }} />
-          <button type="button" className="boton boton-primario" onClick={crear}>
-            Crear e invitar
+          {errorApi && (
+            <p role="alert" className="campo-ayuda">
+              {errorApi}
+            </p>
+          )}
+          <button type="button" className="boton boton-primario" onClick={() => void crear()} disabled={creando} aria-busy={creando}>
+            {creando ? 'Creando…' : 'Crear e invitar'}
           </button>
           <p className="nota-chica" style={{ marginTop: -6, color: 'var(--texto-3)' }}>
             Se comparte por WhatsApp con un enlace

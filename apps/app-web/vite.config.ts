@@ -6,6 +6,10 @@ import react from '@vitejs/plugin-react';
 // una sola vez, en la app móvil, y la web las importa de ahí con `@dominio`.
 // Cuando exista `packages/`, este alias apuntará al paquete compartido.
 const dominio = fileURLToPath(new URL('../mobile/src/domain', import.meta.url));
+// Los tipos de las respuestas de la API viven en el servidor y la web los importa
+// con `@api`: si cambia una respuesta, el compilador avisa aquí.
+const contrato = fileURLToPath(new URL('../../backend/src/contrato.ts', import.meta.url));
+const servidor = fileURLToPath(new URL('../../backend', import.meta.url));
 
 // La app vive en tuorbita.com.mx/app: se compila con esa base y se copia dentro
 // de la landing al publicar (`npm run build:landing`).
@@ -13,9 +17,15 @@ export default defineConfig({
   base: '/app/',
   plugins: [react()],
   resolve: {
-    alias: { '@dominio': dominio },
+    alias: { '@dominio': dominio, '@api': contrato },
   },
   server: {
-    fs: { allow: ['.', dominio] },
+    fs: { allow: ['.', dominio, servidor] },
+    // La API corre aparte (`npm run dev` en backend/). El navegador la ve en el
+    // mismo origen, igual que en producción, así la cookie de sesión funciona.
+    proxy: { '/api': 'http://127.0.0.1:8787' },
+  },
+  preview: {
+    proxy: { '/api': 'http://127.0.0.1:8787' },
   },
 });

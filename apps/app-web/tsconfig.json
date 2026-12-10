@@ -15,7 +15,8 @@
     "types": ["vite/client"],
     "paths": {
       "@dominio": ["../mobile/src/domain/index.ts"],
-      "@dominio/*": ["../mobile/src/domain/*"]
+      "@dominio/*": ["../mobile/src/domain/*"],
+      "@api": ["../../backend/src/contrato.ts"]
     }
   },
   "include": ["src"]

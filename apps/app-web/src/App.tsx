@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Marco } from './componentes/Marco';
 import { Circulos } from './pantallas/Circulos';
 import { Entrar } from './pantallas/Entrar';
@@ -12,10 +12,10 @@ import { NuevoCirculo } from './pantallas/NuevoCirculo';
 import { Perfil } from './pantallas/Perfil';
 import { Recuperar } from './pantallas/Recuperar';
 import { Turno } from './pantallas/Turno';
+import { RutaPrivada, SesionProvider } from './sesion';
 
 const TITULOS: Record<string, string> = {
   '/': 'Mi círculo',
-  '/aportar': 'Aportar',
   '/turno': 'Tu turno',
   '/grupo': 'El grupo',
   '/historial': 'Mi historial',
@@ -38,7 +38,7 @@ function AlCambiarDeVista() {
           ? 'Formando tu círculo'
           : 'No encontramos esta página');
     document.title = `${titulo} · Órbita`;
-    if (pathname !== '/aportar') window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }
@@ -54,25 +54,27 @@ function NoExiste() {
   );
 }
 
+const privada = (pantalla: ReactNode) => <RutaPrivada>{pantalla}</RutaPrivada>;
+
 export function App() {
   return (
-    <>
+    <SesionProvider>
       <AlCambiarDeVista />
       <Routes>
-        <Route path="/" element={<MiCirculo />} />
-        <Route path="/aportar" element={<MiCirculo aportando />} />
-        <Route path="/turno" element={<Turno />} />
-        <Route path="/grupo" element={<Grupo />} />
-        <Route path="/historial" element={<Historial />} />
-        <Route path="/circulos" element={<Circulos />} />
-        <Route path="/circulos/nuevo" element={<NuevoCirculo />} />
-        <Route path="/circulos/:id" element={<Formando />} />
-        <Route path="/perfil" element={<Perfil />} />
+        <Route path="/" element={privada(<MiCirculo />)} />
+        <Route path="/aportar" element={<Navigate to="/" replace />} />
+        <Route path="/turno" element={privada(<Turno />)} />
+        <Route path="/grupo" element={privada(<Grupo />)} />
+        <Route path="/historial" element={privada(<Historial />)} />
+        <Route path="/circulos" element={privada(<Circulos />)} />
+        <Route path="/circulos/nuevo" element={privada(<NuevoCirculo />)} />
+        <Route path="/circulos/:id" element={privada(<Formando />)} />
+        <Route path="/perfil" element={privada(<Perfil />)} />
         <Route path="/c/:id" element={<Invitacion />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/recuperar" element={<Recuperar />} />
         <Route path="*" element={<NoExiste />} />
       </Routes>
-    </>
+    </SesionProvider>
   );
 }

@@ -4,15 +4,26 @@ La app web de Órbita: las mismas vistas que la app móvil, para quien entra des
 una invitación de WhatsApp sin instalar nada. El plan está en
 [`docs/plan-app-web.md`](../../docs/plan-app-web.md).
 
-**Estado:** prototipo navegable con datos de ejemplo. Todavía no hay llave real
-(Pollar), contratos ni servidor: confirmar un aporte, crear la llave o recuperar
-el acceso simulan la espera.
+**Estado:** ya no hay datos de ejemplo. Hay que registrarse con un código de
+WhatsApp y todo lo que se ve (nombre, círculos, quién entró) sale de la cuenta
+de cada persona, a través de la API de [`backend/`](../../backend/).
+
+Lo que depende de los contratos y de la llave (aportar, los turnos, quién va al
+día, el historial y el puntaje, recuperar el acceso) muestra un aviso de que
+todavía no está activo en lugar de inventar cifras. Crear un círculo, invitar
+por enlace, unirse y ver cómo se llena funcionan de punta a punta.
 
 ## Correr
 
 Requisitos: Node 22.13 o superior.
 
+Necesita el servidor corriendo (`npm run dev` en `backend/`, puerto 8787): Vite
+le pasa lo que va a `/api` para que web y API compartan origen y la cookie de
+sesión funcione. En desarrollo el código de WhatsApp aparece en la consola del
+servidor.
+
 ```bash
+cd backend && npm install && npm run dev      # en una terminal
 cd apps/app-web
 npm install
 npm run dev         # http://127.0.0.1:5174/app/
@@ -32,6 +43,12 @@ cd apps/app-web && npm run build:landing
 cd ../landing && npx vercel --prod
 ```
 
+> **No publiques esta versión todavía.** Ahora la web necesita la API: sin
+> `/api` en producción nadie puede registrarse y el botón «Probar la app web» de
+> la landing llevaría a una pantalla de entrada que no funciona. Primero hay que
+> desplegar `backend/` con su base de datos y su proveedor de WhatsApp (ver
+> «Lo que necesito de ti» en [`docs/plan-backend.md`](../../docs/plan-backend.md)).
+
 `apps/landing/vercel.json` manda cualquier ruta de `/app/...` a
 `app/index.html` y le pone a la app su propia política de seguridad (CSP).
 
@@ -42,7 +59,6 @@ Todas cuelgan de `/app` (por ejemplo, `/app/grupo`).
 | Ruta | Vista |
 |---|---|
 | `/` | Mi círculo |
-| `/aportar` | Aportar (hoja sobre Mi círculo) |
 | `/turno` | Tu turno |
 | `/grupo` | El grupo |
 | `/historial` | Mi historial |
