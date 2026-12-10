@@ -15,13 +15,29 @@ Requisitos: Node 22.13 o superior.
 ```bash
 cd apps/app-web
 npm install
-npm run dev         # http://127.0.0.1:5174
+npm run dev         # http://127.0.0.1:5174/app/
 npm run typecheck   # revisa los tipos
 npm test            # pruebas
 npm run build       # compila a dist/
 ```
 
+## Publicar
+
+La app vive en **tuorbita.com.mx/app**, dentro del mismo proyecto de Vercel que
+la landing. Se compila con la base `/app/` y se copia a `apps/landing/app/`
+(esa carpeta no va a git):
+
+```bash
+cd apps/app-web && npm run build:landing
+cd ../landing && npx vercel --prod
+```
+
+`apps/landing/vercel.json` manda cualquier ruta de `/app/...` a
+`app/index.html` y le pone a la app su propia política de seguridad (CSP).
+
 ## Rutas
+
+Todas cuelgan de `/app` (por ejemplo, `/app/grupo`).
 
 | Ruta | Vista |
 |---|---|

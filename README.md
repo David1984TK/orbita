@@ -253,6 +253,16 @@ node --test apps/landing/calculo.test.js          # las cuentas de la calculador
 cd apps/landing && npx vercel --prod              # publicarla (no se publica sola)
 ```
 
+La app web se publica junto con la landing en `tuorbita.com.mx/app`: antes de
+`npx vercel --prod`, corre `npm run build:landing` en `apps/app-web` (ver su README).
+
+**Producción en Vercel.** La rama de producción del proyecto `orbita-landing` es
+`produccion`. Nadie debe hacer push a esa rama: Vercel publicaría la raíz del
+repositorio (que no tiene `index.html`) y `tuorbita.com.mx` daría 404. Los pushes
+a `main` y los PR solo crean versiones de prueba; producción cambia únicamente con
+`npx vercel --prod`. Si el sitio da 404, en Vercel → Deployments, busca el último
+despliegue de la CLI en estado Ready y usa Promote to Production.
+
 La calculadora repite las comisiones de `apps/mobile/src/domain/` en
 `apps/landing/calculo.js`: si cambian en la app, hay que cambiarlas ahí. El botón
 "Avísenme cuando salga" aparece al poner un enlace en `ENLACE_DE_AVISO`
