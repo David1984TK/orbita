@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Marco } from './componentes/Marco';
+import { Cerrado } from './pantallas/Cerrado';
 import { Circulos } from './pantallas/Circulos';
 import { Entrar } from './pantallas/Entrar';
 import { Formando } from './pantallas/Formando';
@@ -12,6 +13,7 @@ import { NuevoCirculo } from './pantallas/NuevoCirculo';
 import { Perfil } from './pantallas/Perfil';
 import { Recuperar } from './pantallas/Recuperar';
 import { Turno } from './pantallas/Turno';
+import { REGISTRO_ABIERTO } from './registro';
 import { RutaPrivada, SesionProvider } from './sesion';
 
 const TITULOS: Record<string, string> = {
@@ -57,6 +59,8 @@ function NoExiste() {
 const privada = (pantalla: ReactNode) => <RutaPrivada>{pantalla}</RutaPrivada>;
 
 export function App() {
+  // Con el registro cerrado no se muestra nada de la app ni se llama a la API.
+  if (!REGISTRO_ABIERTO) return <Cerrado />;
   return (
     <SesionProvider>
       <AlCambiarDeVista />
