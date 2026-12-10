@@ -1,82 +1,166 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { esCodigoCompleto, formatearCuentaAtras } from '@dominio/codigo';
 import { esTelefonoValido, formatearTelefono, normalizarTelefono } from '@dominio/telefono';
+import { api, ErrorApi } from '../api';
 import { PasosParaAgregar } from '../componentes/AgregarInicio';
 import { CampoCodigo } from '../componentes/CampoCodigo';
+import { Cargando } from '../componentes/Estados';
 import { Icono } from '../componentes/Icono';
 import { Fondo, Simbolo } from '../componentes/Marca';
 import { estaInstalada } from '../plataforma';
+import { rutaSegura, useSesion } from '../sesion';
 
-const PASOS = 5;
 const ESPERA_PARA_REENVIAR = 45;
+/** El servidor acepta nombres de 1 a 40 letras. */
+const MAX_NOMBRE_PERSONA = 40;
 
+type Paso = 'telefono' | 'codigo' | 'nombre' | 'inicio';
+
+/**
+ * Entrar y registrarse son lo mismo: se comprueba el teléfono con un código de
+ * WhatsApp; si es la primera vez, se crea la cuenta ahí mismo y se pide el nombre.
+ */
 export function Entrar() {
   const navegar = useNavigate();
-  const [paso, setPaso] = useState(1);
+  const [params] = useSearchParams();
+  const siguiente = rutaSegura(params.get('siguiente')) ?? '/';
+  const { estado, iniciar, actualizarCuenta } = useSesion();
+  const instalada = estaInstalada();
+
+  const [paso, setPaso] = useState<Paso | null>(null);
   const [telefono, setTelefono] = useState('');
   const [codigo, setCodigo] = useState('');
+  const [nombre, setNombre] = useState('');
   const [segundos, setSegundos] = useState(ESPERA_PARA_REENVIAR);
-  const [creandoLlave, setCreandoLlave] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Si la persona llegó ya con sesión y nombre, no hay nada que hacer aquí.
+  const hizoElFlujo = useRef(false);
+
+  // Con sesión pero sin nombre (cerró la pestaña a medias), se retoma en el nombre.
+  useEffect(() => {
+    if (paso === null && estado.fase === 'dentro' && !estado.cuenta.nombre) setPaso('nombre');
+    if (paso === null && estado.fase === 'fuera') setPaso('telefono');
+  }, [paso, estado]);
 
   useEffect(() => {
-    if (paso !== 2 || segundos <= 0) return;
+    if (paso !== 'codigo' || segundos <= 0) return;
     const t = window.setTimeout(() => setSegundos((s) => s - 1), 1000);
     return () => window.clearTimeout(t);
   }, [paso, segundos]);
 
-  const siguiente = () => {
-    // Si Órbita ya está en la pantalla de inicio, el paso 4 sobra.
-    setPaso((p) => (p === 3 && estaInstalada() ? 5 : Math.min(PASOS, p + 1)));
-  };
-  const atras = () => setPaso((p) => (p === 5 && estaInstalada() ? 3 : Math.max(1, p - 1)));
+  if (estado.fase === 'cargando' || paso === null) {
+    if (estado.fase === 'dentro' && estado.cuenta.nombre && !hizoElFlujo.current) return <Navigate to={siguiente} replace />;
+    return <Cargando pantalla />;
+  }
 
-  const crearLlave = () => {
-    // Aquí el navegador pide la huella o el rostro (passkey) y Pollar crea la
-    // wallet en auto-custodia. Mientras no exista, se simula la espera.
-    setCreandoLlave(true);
-    window.setTimeout(() => {
-      setCreandoLlave(false);
-      siguiente();
-    }, 900);
+  const pasos: Paso[] = instalada ? ['telefono', 'codigo', 'nombre'] : ['telefono', 'codigo', 'nombre', 'inicio'];
+  const numero = pasos.indexOf(paso) + 1;
+
+  const terminar = () => navegar(siguiente, { replace: true });
+  const mensajeDe = (e: unknown) => (e instanceof ErrorApi ? e.mensaje : 'Algo salió mal. Intenta de nuevo.');
+
+  const pedirCodigo = async () => {
+    setError(null);
+    setEnviando(true);
+    try {
+      await api.pedirCodigo(telefono);
+      setCodigo('');
+      setSegundos(ESPERA_PARA_REENVIAR);
+      setPaso('codigo');
+    } catch (e) {
+      // Si pidió otro código hace un momento, ya le llegó: se sigue al paso del código.
+      if (e instanceof ErrorApi && e.codigo === 'espera') {
+        setSegundos(e.detalle?.segundos ?? ESPERA_PARA_REENVIAR);
+        setPaso('codigo');
+      } else {
+        setError(mensajeDe(e));
+      }
+    } finally {
+      setEnviando(false);
+    }
   };
+
+  const verificar = async () => {
+    setError(null);
+    setEnviando(true);
+    try {
+      const { cuenta } = await api.verificar(telefono, codigo);
+      hizoElFlujo.current = true;
+      iniciar(cuenta);
+      if (cuenta.nombre) terminar();
+      else setPaso('nombre');
+    } catch (e) {
+      setError(mensajeDe(e));
+      setCodigo('');
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const guardarNombre = async () => {
+    setError(null);
+    setEnviando(true);
+    try {
+      const cuenta = await api.guardarNombre(nombre.trim());
+      hizoElFlujo.current = true;
+      actualizarCuenta(cuenta);
+      if (instalada) terminar();
+      else setPaso('inicio');
+    } catch (e) {
+      setError(mensajeDe(e));
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const nombreValido = nombre.trim().length > 0;
 
   return (
     <>
       <Fondo />
       <div className="pagina-suelta">
-        <Link to="/c/tianguis-del-sabado" className="marca-grande" aria-label="Órbita">
+        <a href="/" className="marca-grande" aria-label="Órbita, ir al inicio">
           <Simbolo tamano={40} />
           <span aria-hidden="true">Órbita</span>
-        </Link>
+        </a>
 
         <section className="hoja-fija" aria-labelledby="paso-titulo">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
-            {paso > 1 && (
-              <button type="button" className="boton boton-redondo vidrio" aria-label="Atrás" onClick={atras}>
+            {paso === 'codigo' && (
+              <button
+                type="button"
+                className="boton boton-redondo vidrio"
+                aria-label="Atrás"
+                onClick={() => {
+                  setError(null);
+                  setPaso('telefono');
+                }}
+              >
                 <Icono nombre="atras" tamano={20} grosor={2.2} />
               </button>
             )}
-            <div className="rayas" role="progressbar" aria-label={`Paso ${paso} de ${PASOS}`} aria-valuemin={1} aria-valuemax={PASOS} aria-valuenow={paso}>
-              {Array.from({ length: PASOS }, (_, i) => (
-                <span key={i} className={`raya${i < paso ? ' raya-llena' : ''}`} />
+            <div className="rayas" role="progressbar" aria-label={`Paso ${numero} de ${pasos.length}`} aria-valuemin={1} aria-valuemax={pasos.length} aria-valuenow={numero}>
+              {pasos.map((p, i) => (
+                <span key={p} className={`raya${i < numero ? ' raya-llena' : ''}`} />
               ))}
             </div>
           </div>
 
-          {paso === 1 && (
+          {paso === 'telefono' && (
             <form
               className="paso"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (esTelefonoValido(telefono)) siguiente();
+                if (esTelefonoValido(telefono) && !enviando) void pedirCodigo();
               }}
             >
               <div>
                 <h1 id="paso-titulo" className="paso-titulo">
                   Tu teléfono
                 </h1>
-                <p className="paso-texto">Te mandamos un código por WhatsApp para comprobar que es tuyo.</p>
+                <p className="paso-texto">Te mandamos un código por WhatsApp para comprobar que es tuyo. Si es tu primera vez, aquí mismo creas tu cuenta.</p>
               </div>
               <label className="campo">
                 Número de celular
@@ -94,21 +178,26 @@ export function Entrar() {
                   />
                 </span>
               </label>
-              <button type="submit" className="boton boton-primario" disabled={!esTelefonoValido(telefono)}>
-                Continuar
+              {error && (
+                <p role="alert" className="campo-ayuda">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className="boton boton-primario" disabled={!esTelefonoValido(telefono) || enviando} aria-busy={enviando}>
+                {enviando ? 'Mandando el código…' : 'Continuar'}
               </button>
               <Link to="/recuperar" style={{ alignSelf: 'center', padding: 10, fontSize: 15, fontWeight: 600 }}>
-                Perdí mi teléfono
+                Cambié o perdí mi teléfono
               </Link>
             </form>
           )}
 
-          {paso === 2 && (
+          {paso === 'codigo' && (
             <form
               className="paso"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (esCodigoCompleto(codigo)) siguiente();
+                if (esCodigoCompleto(codigo) && !enviando) void verificar();
               }}
             >
               <div>
@@ -118,80 +207,70 @@ export function Entrar() {
                 <p className="paso-texto">Escribe los 6 números que te mandamos por WhatsApp al {formatearTelefono(telefono)}.</p>
               </div>
               <CampoCodigo valor={codigo} onCambio={setCodigo} etiqueta="Código de 6 números" />
+              {error && (
+                <p role="alert" className="campo-ayuda">
+                  {error}
+                </p>
+              )}
               {segundos > 0 ? (
                 <p style={{ fontSize: 14, color: 'var(--texto-2)' }}>¿No te llegó? Puedes pedir otro en {formatearCuentaAtras(segundos)}.</p>
               ) : (
-                <button type="button" className="boton boton-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setSegundos(ESPERA_PARA_REENVIAR)}>
+                <button type="button" className="boton boton-texto" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => void pedirCodigo()} disabled={enviando}>
                   Mandar otro código
                 </button>
               )}
-              <button type="submit" className="boton boton-primario" disabled={!esCodigoCompleto(codigo)}>
-                Continuar
+              <button type="submit" className="boton boton-primario" disabled={!esCodigoCompleto(codigo) || enviando} aria-busy={enviando}>
+                {enviando ? 'Comprobando…' : 'Continuar'}
               </button>
             </form>
           )}
 
-          {paso === 3 && (
-            <div className="paso">
-              <span aria-hidden="true" style={{ alignSelf: 'center', width: 96, height: 96, borderRadius: 28, background: 'var(--cobalto-suave)', color: 'var(--cobalto)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Icono nombre="rostro" tamano={54} grosor={1.5} />
-              </span>
-              <div style={{ textAlign: 'center' }}>
+          {paso === 'nombre' && (
+            <form
+              className="paso"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (nombreValido && !enviando) void guardarNombre();
+              }}
+            >
+              <div>
                 <h1 id="paso-titulo" className="paso-titulo">
-                  Crea tu llave
+                  ¿Cómo te llamas?
                 </h1>
-                <p className="paso-texto">Tu huella o tu rostro abren Órbita y confirman cada aporte. La llave vive en este teléfono: nadie más la tiene, ni siquiera Órbita.</p>
+                <p className="paso-texto">Este es el nombre que verán las personas de tus círculos. Tu teléfono nunca se le muestra a nadie.</p>
               </div>
-              <button type="button" className="boton boton-primario" onClick={crearLlave} disabled={creandoLlave} aria-busy={creandoLlave}>
-                {creandoLlave ? 'Esperando tu confirmación…' : 'Crear mi llave'}
+              <label className="campo">
+                Tu nombre
+                <span className="campo-caja">
+                  <input type="text" autoComplete="name" placeholder="Marisol Reyes" maxLength={MAX_NOMBRE_PERSONA} value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+                </span>
+              </label>
+              {error && (
+                <p role="alert" className="campo-ayuda">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className="boton boton-primario" disabled={!nombreValido || enviando} aria-busy={enviando}>
+                {enviando ? 'Guardando…' : 'Continuar'}
               </button>
-              <p className="nota-chica" style={{ marginTop: -8 }}>
-                Tu navegador te pedirá confirmar que eres tú.
-              </p>
-            </div>
+            </form>
           )}
 
-          {paso === 4 && (
+          {paso === 'inicio' && (
             <div className="paso">
               <div>
                 <h1 id="paso-titulo" className="paso-titulo">
                   Agrega Órbita a tu inicio
                 </h1>
-                <p className="paso-texto">Si no lo haces, el navegador puede borrar tu llave cuando pasas días sin abrirlo.</p>
+                <p className="paso-texto">Así abre como una app y la encuentras sin buscar el enlace de WhatsApp.</p>
               </div>
               <PasosParaAgregar />
-              <button type="button" className="boton boton-primario" onClick={siguiente}>
+              <button type="button" className="boton boton-primario" onClick={terminar}>
                 Ya la agregué
               </button>
-            </div>
-          )}
-
-          {paso === 5 && (
-            <div className="paso">
-              <div>
-                <h1 id="paso-titulo" className="paso-titulo">
-                  Tu identidad
-                </h1>
-                <p className="paso-texto">Tres pasos, unos 4 minutos. Así nadie puede entrar al círculo con tu nombre.</p>
-              </div>
-              <ol className="lista lista-blanca">
-                {['Foto de tu INE', 'Una selfie', 'Tu domicilio'].map((t, i) => (
-                  <li key={t}>
-                    <span className="numero-paso" aria-hidden="true" style={{ flexBasis: 28, width: 28, height: 28, fontSize: 14 }}>
-                      {i + 1}
-                    </span>
-                    <span className="lista-texto" style={{ fontSize: 16 }}>
-                      {t}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-              <button type="button" className="boton boton-primario" onClick={() => navegar('/')}>
-                Empezar
+              <button type="button" className="boton boton-texto" onClick={terminar}>
+                Ahora no
               </button>
-              <p className="nota-chica" style={{ marginTop: -8 }}>
-                El navegador te pedirá permiso para usar la cámara.
-              </p>
             </div>
           )}
         </section>
