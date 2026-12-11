@@ -1293,3 +1293,49 @@ input {
     animation: none;
   }
 }
+
+/* ---------- Aviso de privacidad ---------- */
+
+.aviso-privacidad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aviso-privacidad section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--texto-2);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.aviso-privacidad-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--cobalto);
+}

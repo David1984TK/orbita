@@ -121,6 +121,13 @@ integrantes
   unido_en          timestamptz
   pk (circulo_id, cuenta_id)                    una persona entra una sola vez
 
+consentimientos
+  id                uuid  pk
+  cuenta_id         uuid  → cuentas
+  version           text  versión del aviso de privacidad aceptada (VERSION_DEL_AVISO)
+  aceptado_en       timestamptz
+  único (cuenta_id, version)                    una fila por versión aceptada
+
 preferencias_de_avisos
   cuenta_id         uuid  pk → cuentas
   recordatorio_aporte, cerca_mi_turno, atraso_del_grupo   boolean
@@ -267,7 +274,14 @@ npm run dev          # http://127.0.0.1:8787, con la base en .pglite/
 npm test             # pruebas en PGlite
 npm run typecheck
 npm run db:generar   # después de cambiar src/base/esquema.ts
+npm run db:migrar    # aplica las migraciones a DATABASE_URL
+npm run limpiar      # borra códigos, sesiones y eventos vencidos en DATABASE_URL
 ```
+
+`npm run limpiar` aplica los plazos de conservación del aviso de privacidad
+(`src/limpieza.ts`: códigos 30 días, sesiones vencidas o cerradas 90, eventos de
+cuentas eliminadas 24 meses; son propuestas por confirmar). Hay que programarlo
+una vez al día en cuanto el servidor esté desplegado.
 
 En desarrollo el código por correo se escribe en la consola del servidor. Para
 probar contra un Postgres real:
@@ -312,6 +326,10 @@ abrir o decidir:
 - **El registro hace público un servicio con datos personales** que antes no
   existía. Hasta tener el aviso de privacidad, conviene que el registro **no se
   publique** en tuorbita.com.mx, aunque el código ya esté en `main`.
+- **Aviso de privacidad.** Pedir o verificar un código exige la versión vigente
+  del aviso (`avisoAceptado`), y cada aceptación queda en `consentimientos`.
+  Los datos del responsable en `apps/app-web/src/aviso.ts` están en blanco a
+  propósito: mientras falte alguno el registro no puede abrirse en producción.
 - **Spam de códigos.** Cada correo cuenta contra el límite de Resend y daña la reputación del dominio si se abusa. Los límites de arriba
   ayudan, pero antes de abrir al público hay que sumar una protección contra
   automatización en el formulario.

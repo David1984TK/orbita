@@ -4,6 +4,7 @@
 // la cookie de sesión solo. Los errores esperados (código incorrecto, círculo
 // lleno) llegan como `ErrorApi` con un mensaje listo para mostrar.
 
+import { VERSION_DEL_AVISO } from '@dominio/aviso';
 import type {
   Avisos,
   Cuenta,
@@ -68,8 +69,8 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
 }
 
 export const api = {
-  pedirCodigo: (correo: string) => pedir<void>('POST', '/auth/codigo', { correo }),
-  verificar: (correo: string, codigo: string) => pedir<RespuestaDeVerificar>('POST', '/auth/verificar', { correo, codigo }),
+  pedirCodigo: (correo: string) => pedir<void>('POST', '/auth/codigo', { correo, avisoAceptado: VERSION_DEL_AVISO }),
+  verificar: (correo: string, codigo: string) => pedir<RespuestaDeVerificar>('POST', '/auth/verificar', { correo, codigo, avisoAceptado: VERSION_DEL_AVISO }),
   salir: () => pedir<void>('POST', '/auth/salir'),
 
   yo: () => pedir<{ cuenta: Cuenta }>('GET', '/yo').then((r) => r.cuenta),
