@@ -4,6 +4,7 @@ import { esCodigoCompleto, formatearCuentaAtras } from '@dominio/codigo';
 import { esCorreoValido, normalizarCorreo } from '@dominio/correo';
 import { api, ErrorApi } from '../api';
 import { PasosParaAgregar } from '../componentes/AgregarInicio';
+import { AvisoSimplificado } from '../componentes/AvisoSimplificado';
 import { CampoCodigo } from '../componentes/CampoCodigo';
 import { Cargando } from '../componentes/Estados';
 import { Icono } from '../componentes/Icono';
@@ -30,6 +31,8 @@ export function Entrar() {
 
   const [paso, setPaso] = useState<Paso | null>(null);
   const [correo, setCorreo] = useState('');
+  // Sin aceptar el aviso no se manda nada: la casilla nunca viene marcada.
+  const [aceptaAviso, setAceptaAviso] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [segundos, setSegundos] = useState(ESPERA_PARA_REENVIAR);
@@ -153,7 +156,7 @@ export function Entrar() {
               className="paso"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (esCorreoValido(correo) && !enviando) void pedirCodigo();
+                if (esCorreoValido(correo) && aceptaAviso && !enviando) void pedirCodigo();
               }}
             >
               <div>
@@ -179,12 +182,13 @@ export function Entrar() {
                   />
                 </span>
               </label>
+              <AvisoSimplificado aceptado={aceptaAviso} onCambio={setAceptaAviso} />
               {error && (
                 <p role="alert" className="campo-ayuda">
                   {error}
                 </p>
               )}
-              <button type="submit" className="boton boton-primario" disabled={!esCorreoValido(correo) || enviando} aria-busy={enviando}>
+              <button type="submit" className="boton boton-primario" disabled={!esCorreoValido(correo) || !aceptaAviso || enviando} aria-busy={enviando}>
                 {enviando ? 'Mandando el código…' : 'Continuar'}
               </button>
               <Link to="/recuperar" style={{ alignSelf: 'center', padding: 10, fontSize: 15, fontWeight: 600 }}>

@@ -2,7 +2,7 @@
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { cerrarTodasLasSesiones } from './auth/sesiones';
-import { circulos, cuentas, eventos, integrantes, preferenciasDeAvisos } from './base/esquema';
+import { circulos, consentimientos, cuentas, eventos, integrantes, preferenciasDeAvisos } from './base/esquema';
 import type { Avisos, Cuenta } from './contrato';
 import type { Contexto } from './contexto';
 
@@ -40,6 +40,16 @@ export async function cuentaDeCorreoVerificado(
     .returning({ id: cuentas.id });
   if (!existente) throw new Error('No se pudo abrir la cuenta.');
   return { cuentaId: existente.id, esNueva: false };
+}
+
+/** Deja constancia de que la persona aceptó esta versión del aviso. No repite si ya la había aceptado. */
+export async function registrarConsentimiento(ctx: Contexto, cuentaId: string, version: string): Promise<void> {
+  const [nuevo] = await ctx.db
+    .insert(consentimientos)
+    .values({ cuentaId, version, aceptadoEn: ctx.ahora() })
+    .onConflictDoNothing()
+    .returning({ id: consentimientos.id });
+  if (nuevo) await registrarEvento(ctx, cuentaId, 'aviso_aceptado', { version });
 }
 
 export async function obtenerCuenta(ctx: Contexto, cuentaId: string): Promise<Cuenta | null> {

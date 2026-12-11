@@ -16,6 +16,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -124,6 +125,23 @@ export const integrantes = pgTable(
     primaryKey({ columns: [t.circuloId, t.cuentaId] }),
     index('integrantes_cuenta_idx').on(t.cuentaId),
   ],
+);
+
+/**
+ * Qué versión del aviso de privacidad aceptó cada cuenta y cuándo. Una fila por
+ * cuenta y versión: si el aviso cambia, la persona acepta la nueva y se agrega otra.
+ */
+export const consentimientos = pgTable(
+  'consentimientos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cuentaId: uuid('cuenta_id')
+      .notNull()
+      .references(() => cuentas.id),
+    version: text('version').notNull(),
+    aceptadoEn: marca('aceptado_en').notNull().defaultNow(),
+  },
+  (t) => [unique('consentimientos_cuenta_version').on(t.cuentaId, t.version)],
 );
 
 export const preferenciasDeAvisos = pgTable('preferencias_de_avisos', {

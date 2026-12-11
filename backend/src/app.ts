@@ -4,13 +4,20 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
-import { esCorreoValido, normalizarCodigo, normalizarCorreo, LARGO_CODIGO } from '@dominio';
+import { esCorreoValido, normalizarCodigo, normalizarCorreo, LARGO_CODIGO, VERSION_DEL_AVISO } from '@dominio';
 import { consumirCodigo, pedirCodigo } from './auth/codigos';
 import { SinProveedorDeCodigos } from './auth/enviador';
 import { abrirSesion, buscarSesion, cerrarSesion } from './auth/sesiones';
 import type { Contexto } from './contexto';
 import type { Cuenta, ErrorDeApi, RespuestaDeEntrar, RespuestaDeVerificar } from './contrato';
-import { actualizarPerfil, cuentaDeCorreoVerificado, eliminarCuenta, obtenerCuenta, registrarEvento } from './cuentas';
+import {
+  actualizarPerfil,
+  cuentaDeCorreoVerificado,
+  eliminarCuenta,
+  obtenerCuenta,
+  registrarConsentimiento,
+  registrarEvento,
+} from './cuentas';
 import {
   cancelarCirculo,
   crearCirculo,
@@ -29,8 +36,15 @@ const error = (codigo: string, mensaje: string, extra: Partial<ErrorDeApi> = {})
   ...extra,
 });
 
-const esquemaDeCorreo = z.object({ correo: z.string().max(320) });
-const esquemaDeVerificar = z.object({ correo: z.string().max(320), codigo: z.string().max(20) });
+// `avisoAceptado` es la versión del aviso de privacidad que la persona aceptó en
+// la pantalla. Sin ella no se manda ni se verifica nada: no se recaba un correo
+// sin que se haya puesto a disposición el aviso.
+const esquemaDeCorreo = z.object({ correo: z.string().max(320), avisoAceptado: z.string().max(60).optional() });
+const esquemaDeVerificar = z.object({
+  correo: z.string().max(320),
+  codigo: z.string().max(20),
+  avisoAceptado: z.string().max(60).optional(),
+});
 const esquemaDePerfil = z
   .object({
     nombre: z.string().trim().min(1).max(40),
@@ -64,6 +78,8 @@ async function cuerpoJson(c: Contx): Promise<unknown> {
   }
 }
 
+const avisoRequerido = (c: Contx) =>
+  c.json(error('aviso_requerido', 'Para continuar acepta el aviso de privacidad.'), 400);
 const peticionInvalida = (c: Contx, mensaje = 'La petición no es válida.') =>
   c.json(error('peticion_invalida', mensaje), 400);
 const noAutenticado = (c: Contx) => c.json(error('no_autenticado', 'Entra con tu correo para continuar.'), 401);
@@ -135,6 +151,7 @@ export function crearApp(ctx: Contexto) {
   app.post('/api/auth/codigo', async (c) => {
     const cuerpo = esquemaDeCorreo.safeParse(await cuerpoJson(c));
     if (!cuerpo.success) return peticionInvalida(c);
+    if (cuerpo.data.avisoAceptado !== VERSION_DEL_AVISO) return avisoRequerido(c);
     if (!esCorreoValido(cuerpo.data.correo)) return peticionInvalida(c, 'Escribe un correo válido.');
 
     try {
@@ -161,6 +178,7 @@ export function crearApp(ctx: Contexto) {
   app.post('/api/auth/verificar', async (c) => {
     const cuerpo = esquemaDeVerificar.safeParse(await cuerpoJson(c));
     if (!cuerpo.success) return peticionInvalida(c);
+    if (cuerpo.data.avisoAceptado !== VERSION_DEL_AVISO) return avisoRequerido(c);
     const codigo = normalizarCodigo(cuerpo.data.codigo);
     const incorrecto = () =>
       c.json(error('codigo_incorrecto', 'El código no es correcto o ya venció. Pide uno nuevo.'), 401);
@@ -170,6 +188,7 @@ export function crearApp(ctx: Contexto) {
     if (!(await consumirCodigo(ctx, { correo, codigo }))) return incorrecto();
 
     const { cuentaId, esNueva } = await cuentaDeCorreoVerificado(ctx, correo);
+    await registrarConsentimiento(ctx, cuentaId, VERSION_DEL_AVISO);
     // Si ya traía una sesión, se cierra: no se reutiliza al cambiar de identidad.
     const anterior = c.get('token');
     if (anterior) await cerrarSesion(ctx, anterior);

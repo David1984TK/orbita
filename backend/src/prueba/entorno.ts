@@ -2,6 +2,7 @@
 // reales, un enviador que guarda los códigos y un reloj que se puede mover.
 
 import { sql } from 'drizzle-orm';
+import { VERSION_DEL_AVISO } from '@dominio';
 import { crearApp } from '../app';
 import { enMemoria } from '../auth/enviador';
 import { abrirBase, migrarPostgres } from '../base/conexion';
@@ -19,7 +20,7 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
   const conexion = await abrirBase({ url: urlReal });
   if (urlReal) {
     await conexion.db.execute(
-      sql`truncate table eventos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
+      sql`truncate table eventos, consentimientos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
     );
   }
   const enviador = enMemoria();
@@ -38,6 +39,12 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
     ruta: string,
     opciones: { cuerpo?: unknown; cookie?: string; origen?: string | null; ip?: string } = {},
   ) {
+    // Las pruebas aceptan el aviso por omisión; las que prueban lo contrario lo
+    // pasan explícito (`avisoAceptado: undefined` lo omite).
+    const esEntrada = ruta.startsWith('/api/auth/codigo') || ruta.startsWith('/api/auth/verificar');
+    if (esEntrada && opciones.cuerpo && typeof opciones.cuerpo === 'object' && !('avisoAceptado' in opciones.cuerpo)) {
+      opciones = { ...opciones, cuerpo: { ...opciones.cuerpo, avisoAceptado: VERSION_DEL_AVISO } };
+    }
     const cabeceras: Record<string, string> = {};
     if (opciones.origen !== null && metodo !== 'GET') cabeceras.origin = opciones.origen ?? ORIGEN;
     if (opciones.cuerpo !== undefined) cabeceras['content-type'] = 'application/json';
