@@ -4,8 +4,8 @@ La app web de Órbita: las mismas vistas que la app móvil, para quien entra des
 una invitación de WhatsApp sin instalar nada. El plan está en
 [`docs/plan-app-web.md`](../../docs/plan-app-web.md).
 
-**Estado:** ya no hay datos de ejemplo. Hay que registrarse con un código de
-WhatsApp y todo lo que se ve (nombre, círculos, quién entró) sale de la cuenta
+**Estado:** ya no hay datos de ejemplo. Hay que registrarse con un código
+por correo y todo lo que se ve (nombre, círculos, quién entró) sale de la cuenta
 de cada persona, a través de la API de [`backend/`](../../backend/).
 
 Lo que depende de los contratos y de la llave (aportar, los turnos, quién va al
@@ -19,7 +19,7 @@ Requisitos: Node 22.13 o superior.
 
 Necesita el servidor corriendo (`npm run dev` en `backend/`, puerto 8787): Vite
 le pasa lo que va a `/api` para que web y API compartan origen y la cookie de
-sesión funcione. En desarrollo el código de WhatsApp aparece en la consola del
+sesión funcione. En desarrollo el código por correo aparece en la consola del
 servidor.
 
 ```bash
@@ -43,11 +43,12 @@ cd apps/app-web && npm run build:landing
 cd ../landing && npx vercel --prod
 ```
 
-> **No publiques esta versión todavía.** Ahora la web necesita la API: sin
-> `/api` en producción nadie puede registrarse y el botón «Probar la app web» de
-> la landing llevaría a una pantalla de entrada que no funciona. Primero hay que
-> desplegar `backend/` con su base de datos y su proveedor de WhatsApp (ver
-> «Lo que necesito de ti» en [`docs/plan-backend.md`](../../docs/plan-backend.md)).
+> **El registro sale cerrado.** Una compilación de producción muestra «Estamos
+> abriendo el acceso» en toda ruta de `/app`, sin pedir datos ni llamar a `/api`
+> (ver `src/registro.ts`). Se abre compilando con `VITE_REGISTRO=abierto`, y eso
+> solo después de desplegar `backend/` con su base de datos y el envío de correos,
+> y de publicar el aviso de privacidad (ver «Lo que necesito de ti» en
+> [`docs/plan-backend.md`](../../docs/plan-backend.md)).
 
 `apps/landing/vercel.json` manda cualquier ruta de `/app/...` a
 `app/index.html` y le pone a la app su propia política de seguridad (CSP).
@@ -77,7 +78,7 @@ Para ver la invitación como si se hubiera abierto dentro de WhatsApp, agrega
 
 - **Vite + React + TypeScript**, con React Router.
 - **Las reglas del dominio no se copian.** Comisiones, formato de montos,
-  teléfono y código se importan de `apps/mobile/src/domain` con el alias
+  correo y código se importan de `apps/mobile/src/domain` con el alias
   `@dominio`. Cuando exista `packages/`, el alias apuntará ahí.
 - **Diseño:** guías de Apple con vidrio (Liquid Glass) solo en lo que flota:
   barra lateral, barra de pestañas, botones de la cabecera, hojas y avisos. El

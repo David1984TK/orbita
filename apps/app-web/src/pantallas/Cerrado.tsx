@@ -17,7 +17,7 @@ export function Cerrado() {
                 Estamos abriendo el acceso
               </h1>
               <p className="paso-texto">
-                Todavía no puedes crear tu cuenta. Cuando Órbita abra, entrarás con tu teléfono y un código por WhatsApp, y verás tus propios círculos.
+                Todavía no puedes crear tu cuenta. Cuando Órbita abra, entrarás con tu correo y un código que te mandamos, y verás tus propios círculos.
               </p>
             </div>
             <a href="/" className="boton boton-primario">

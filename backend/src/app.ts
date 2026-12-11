@@ -4,13 +4,13 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
-import { normalizarCodigo, normalizarTelefono, LARGO_CODIGO, LARGO_TELEFONO } from '@dominio';
+import { esCorreoValido, normalizarCodigo, normalizarCorreo, LARGO_CODIGO } from '@dominio';
 import { consumirCodigo, pedirCodigo } from './auth/codigos';
 import { SinProveedorDeCodigos } from './auth/enviador';
 import { abrirSesion, buscarSesion, cerrarSesion } from './auth/sesiones';
 import type { Contexto } from './contexto';
 import type { Cuenta, ErrorDeApi, RespuestaDeEntrar, RespuestaDeVerificar } from './contrato';
-import { actualizarPerfil, cuentaDeTelefonoVerificado, eliminarCuenta, obtenerCuenta, registrarEvento } from './cuentas';
+import { actualizarPerfil, cuentaDeCorreoVerificado, eliminarCuenta, obtenerCuenta, registrarEvento } from './cuentas';
 import {
   cancelarCirculo,
   crearCirculo,
@@ -29,8 +29,8 @@ const error = (codigo: string, mensaje: string, extra: Partial<ErrorDeApi> = {})
   ...extra,
 });
 
-const esquemaDeTelefono = z.object({ telefono: z.string().max(40) });
-const esquemaDeVerificar = z.object({ telefono: z.string().max(40), codigo: z.string().max(20) });
+const esquemaDeCorreo = z.object({ correo: z.string().max(320) });
+const esquemaDeVerificar = z.object({ correo: z.string().max(320), codigo: z.string().max(20) });
 const esquemaDePerfil = z
   .object({
     nombre: z.string().trim().min(1).max(40),
@@ -66,7 +66,7 @@ async function cuerpoJson(c: Contx): Promise<unknown> {
 
 const peticionInvalida = (c: Contx, mensaje = 'La petición no es válida.') =>
   c.json(error('peticion_invalida', mensaje), 400);
-const noAutenticado = (c: Contx) => c.json(error('no_autenticado', 'Entra con tu teléfono para continuar.'), 401);
+const noAutenticado = (c: Contx) => c.json(error('no_autenticado', 'Entra con tu correo para continuar.'), 401);
 const noEncontrado = (c: Contx) => c.json(error('no_encontrado', 'No encontramos lo que buscas.'), 404);
 
 function ipDe(c: Contx): string {
@@ -133,13 +133,12 @@ export function crearApp(ctx: Contexto) {
   // ---------- Entrar ----------
 
   app.post('/api/auth/codigo', async (c) => {
-    const cuerpo = esquemaDeTelefono.safeParse(await cuerpoJson(c));
+    const cuerpo = esquemaDeCorreo.safeParse(await cuerpoJson(c));
     if (!cuerpo.success) return peticionInvalida(c);
-    const digitos = normalizarTelefono(cuerpo.data.telefono);
-    if (digitos.length !== LARGO_TELEFONO) return peticionInvalida(c, 'Escribe tu número de 10 dígitos.');
+    if (!esCorreoValido(cuerpo.data.correo)) return peticionInvalida(c, 'Escribe un correo válido.');
 
     try {
-      const resultado = await pedirCodigo(ctx, { telefono: `+52${digitos}`, ip: ipDe(c) });
+      const resultado = await pedirCodigo(ctx, { correo: normalizarCorreo(cuerpo.data.correo), ip: ipDe(c) });
       if (resultado.tipo === 'espera') {
         return c.json(
           error('espera', `Puedes pedir otro código en ${resultado.segundos} segundos.`, { segundos: resultado.segundos }),
@@ -162,16 +161,15 @@ export function crearApp(ctx: Contexto) {
   app.post('/api/auth/verificar', async (c) => {
     const cuerpo = esquemaDeVerificar.safeParse(await cuerpoJson(c));
     if (!cuerpo.success) return peticionInvalida(c);
-    const digitos = normalizarTelefono(cuerpo.data.telefono);
     const codigo = normalizarCodigo(cuerpo.data.codigo);
     const incorrecto = () =>
       c.json(error('codigo_incorrecto', 'El código no es correcto o ya venció. Pide uno nuevo.'), 401);
-    if (digitos.length !== LARGO_TELEFONO || codigo.length !== LARGO_CODIGO) return incorrecto();
+    if (!esCorreoValido(cuerpo.data.correo) || codigo.length !== LARGO_CODIGO) return incorrecto();
 
-    const telefono = `+52${digitos}`;
-    if (!(await consumirCodigo(ctx, { telefono, codigo }))) return incorrecto();
+    const correo = normalizarCorreo(cuerpo.data.correo);
+    if (!(await consumirCodigo(ctx, { correo, codigo }))) return incorrecto();
 
-    const { cuentaId, esNueva } = await cuentaDeTelefonoVerificado(ctx, telefono);
+    const { cuentaId, esNueva } = await cuentaDeCorreoVerificado(ctx, correo);
     // Si ya traía una sesión, se cierra: no se reutiliza al cambiar de identidad.
     const anterior = c.get('token');
     if (anterior) await cerrarSesion(ctx, anterior);

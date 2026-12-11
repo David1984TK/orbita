@@ -4,7 +4,7 @@
 
 export type Config = {
   entorno: 'desarrollo' | 'produccion' | 'prueba';
-  /** Para firmar los códigos de WhatsApp (HMAC). */
+  /** Para firmar los códigos por correo (HMAC). */
   secretoDeCodigos: string;
   /** Orígenes desde los que el navegador puede llamar a la API. */
   origenesPermitidos: string[];

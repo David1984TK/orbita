@@ -153,7 +153,7 @@ export async function detalleDeCirculo(
   };
 }
 
-/** Lo que ve cualquiera que abre el enlace: sin teléfonos y solo el primer nombre de quien lo creó. */
+/** Lo que ve cualquiera que abre el enlace: sin correos y solo el primer nombre de quien lo creó. */
 export async function vistaDeInvitacion(
   ctx: Contexto,
   codigo: string,

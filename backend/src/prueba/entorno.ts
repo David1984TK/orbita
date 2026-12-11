@@ -58,12 +58,12 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
   }
 
   /** Pide el código, lo toma del enviador y verifica. Devuelve la cookie de la sesión. */
-  async function iniciarSesion(telefono: string, ip = '1.1.1.1'): Promise<{ cookie: string; cuenta: any; esNueva: boolean }> {
-    const pedido = await llamar('POST', '/api/auth/codigo', { cuerpo: { telefono }, ip });
+  async function iniciarSesion(correo: string, ip = '1.1.1.1'): Promise<{ cookie: string; cuenta: any; esNueva: boolean }> {
+    const pedido = await llamar('POST', '/api/auth/codigo', { cuerpo: { correo }, ip });
     if (pedido.estado !== 204) throw new Error(`No se pudo pedir el código: ${pedido.estado} ${pedido.texto}`);
     const enviado = enviador.enviados.at(-1);
     if (!enviado) throw new Error('El enviador no recibió nada.');
-    const verificado = await llamar('POST', '/api/auth/verificar', { cuerpo: { telefono, codigo: enviado.codigo }, ip });
+    const verificado = await llamar('POST', '/api/auth/verificar', { cuerpo: { correo, codigo: enviado.codigo }, ip });
     if (verificado.estado !== 200) throw new Error(`No se pudo verificar: ${verificado.estado} ${verificado.texto}`);
     const cookie = (verificado.cabeceras.get('set-cookie') ?? '').split(';')[0] ?? '';
     return { cookie, cuenta: verificado.json.cuenta, esNueva: verificado.json.esNueva };
@@ -86,6 +86,6 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
 
 export type Entorno = Awaited<ReturnType<typeof crearEntorno>>;
 
-let siguiente = 5_500_000_000;
-/** Un teléfono de 10 dígitos distinto cada vez. */
-export const telefonoNuevo = (): string => String(siguiente++);
+let siguiente = 1;
+/** Un correo distinto cada vez. */
+export const correoNuevo = (): string => `persona${siguiente++}@ejemplo.test`;

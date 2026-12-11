@@ -1,4 +1,4 @@
-// Las cuentas: crear al verificar el teléfono, perfil, avisos y eliminación.
+// Las cuentas: crear al verificar el correo, perfil, avisos y eliminación.
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { cerrarTodasLasSesiones } from './auth/sesiones';
@@ -15,15 +15,15 @@ export async function registrarEvento(
   await ctx.db.insert(eventos).values({ cuentaId, tipo, datos, creadoEn: ctx.ahora() });
 }
 
-/** Busca la cuenta de un teléfono ya verificado, o la crea si es la primera vez. */
-export async function cuentaDeTelefonoVerificado(
+/** Busca la cuenta de un correo ya verificado, o la crea si es la primera vez. */
+export async function cuentaDeCorreoVerificado(
   ctx: Contexto,
-  telefono: string,
+  correo: string,
 ): Promise<{ cuentaId: string; esNueva: boolean }> {
   const ahora = ctx.ahora();
   const [creada] = await ctx.db
     .insert(cuentas)
-    .values({ telefono, creadaEn: ahora, ultimoAcceso: ahora })
+    .values({ correo, creadaEn: ahora, ultimoAcceso: ahora })
     .onConflictDoNothing()
     .returning({ id: cuentas.id });
 
@@ -36,7 +36,7 @@ export async function cuentaDeTelefonoVerificado(
   const [existente] = await ctx.db
     .update(cuentas)
     .set({ ultimoAcceso: ahora })
-    .where(eq(cuentas.telefono, telefono))
+    .where(eq(cuentas.correo, correo))
     .returning({ id: cuentas.id });
   if (!existente) throw new Error('No se pudo abrir la cuenta.');
   return { cuentaId: existente.id, esNueva: false };
@@ -46,7 +46,7 @@ export async function obtenerCuenta(ctx: Contexto, cuentaId: string): Promise<Cu
   const [fila] = await ctx.db
     .select({
       id: cuentas.id,
-      telefono: cuentas.telefono,
+      correo: cuentas.correo,
       nombre: cuentas.nombre,
       creadaEn: cuentas.creadaEn,
       recordatorioAporte: preferenciasDeAvisos.recordatorioAporte,
@@ -57,10 +57,10 @@ export async function obtenerCuenta(ctx: Contexto, cuentaId: string): Promise<Cu
     .leftJoin(preferenciasDeAvisos, eq(preferenciasDeAvisos.cuentaId, cuentas.id))
     .where(eq(cuentas.id, cuentaId))
     .limit(1);
-  if (!fila || !fila.telefono) return null;
+  if (!fila || !fila.correo) return null;
   return {
     id: fila.id,
-    telefono: fila.telefono,
+    correo: fila.correo,
     nombre: fila.nombre,
     creadaEn: fila.creadaEn.toISOString(),
     avisos: {
@@ -87,7 +87,7 @@ export async function actualizarPerfil(
 }
 
 /**
- * Elimina la cuenta anonimizándola: se borran teléfono y nombre, se cierran las
+ * Elimina la cuenta anonimizándola: se borran correo y nombre, se cierran las
  * sesiones y se sale de los círculos que todavía se están formando (los que la
  * persona organizaba se cancelan). Los círculos completos conservan su lugar,
  * ahora sin nombre, para no dejarlos incoherentes.
@@ -113,7 +113,7 @@ export async function eliminarCuenta(ctx: Contexto, cuentaId: string): Promise<v
     await tx.delete(preferenciasDeAvisos).where(eq(preferenciasDeAvisos.cuentaId, cuentaId));
     await tx
       .update(cuentas)
-      .set({ telefono: null, nombre: null, eliminadaEn: ahora })
+      .set({ correo: null, nombre: null, eliminadaEn: ahora })
       .where(eq(cuentas.id, cuentaId));
   });
   await cerrarTodasLasSesiones(ctx, cuentaId);

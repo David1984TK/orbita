@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { esCodigoCompleto, formatearCuentaAtras } from '@dominio/codigo';
-import { esTelefonoValido, formatearTelefono, normalizarTelefono } from '@dominio/telefono';
+import { esCorreoValido, normalizarCorreo } from '@dominio/correo';
 import { api, ErrorApi } from '../api';
 import { PasosParaAgregar } from '../componentes/AgregarInicio';
 import { CampoCodigo } from '../componentes/CampoCodigo';
@@ -15,11 +15,11 @@ const ESPERA_PARA_REENVIAR = 45;
 /** El servidor acepta nombres de 1 a 40 letras. */
 const MAX_NOMBRE_PERSONA = 40;
 
-type Paso = 'telefono' | 'codigo' | 'nombre' | 'inicio';
+type Paso = 'correo' | 'codigo' | 'nombre' | 'inicio';
 
 /**
- * Entrar y registrarse son lo mismo: se comprueba el teléfono con un código de
- * WhatsApp; si es la primera vez, se crea la cuenta ahí mismo y se pide el nombre.
+ * Entrar y registrarse son lo mismo: se comprueba el correo con un código que
+ * se manda ahí; si es la primera vez, se crea la cuenta ahí mismo y se pide el nombre.
  */
 export function Entrar() {
   const navegar = useNavigate();
@@ -29,7 +29,7 @@ export function Entrar() {
   const instalada = estaInstalada();
 
   const [paso, setPaso] = useState<Paso | null>(null);
-  const [telefono, setTelefono] = useState('');
+  const [correo, setCorreo] = useState('');
   const [codigo, setCodigo] = useState('');
   const [nombre, setNombre] = useState('');
   const [segundos, setSegundos] = useState(ESPERA_PARA_REENVIAR);
@@ -41,7 +41,7 @@ export function Entrar() {
   // Con sesión pero sin nombre (cerró la pestaña a medias), se retoma en el nombre.
   useEffect(() => {
     if (paso === null && estado.fase === 'dentro' && !estado.cuenta.nombre) setPaso('nombre');
-    if (paso === null && estado.fase === 'fuera') setPaso('telefono');
+    if (paso === null && estado.fase === 'fuera') setPaso('correo');
   }, [paso, estado]);
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Entrar() {
     return <Cargando pantalla />;
   }
 
-  const pasos: Paso[] = instalada ? ['telefono', 'codigo', 'nombre'] : ['telefono', 'codigo', 'nombre', 'inicio'];
+  const pasos: Paso[] = instalada ? ['correo', 'codigo', 'nombre'] : ['correo', 'codigo', 'nombre', 'inicio'];
   const numero = pasos.indexOf(paso) + 1;
 
   const terminar = () => navegar(siguiente, { replace: true });
@@ -65,7 +65,7 @@ export function Entrar() {
     setError(null);
     setEnviando(true);
     try {
-      await api.pedirCodigo(telefono);
+      await api.pedirCodigo(normalizarCorreo(correo));
       setCodigo('');
       setSegundos(ESPERA_PARA_REENVIAR);
       setPaso('codigo');
@@ -86,7 +86,7 @@ export function Entrar() {
     setError(null);
     setEnviando(true);
     try {
-      const { cuenta } = await api.verificar(telefono, codigo);
+      const { cuenta } = await api.verificar(normalizarCorreo(correo), codigo);
       hizoElFlujo.current = true;
       iniciar(cuenta);
       if (cuenta.nombre) terminar();
@@ -135,7 +135,7 @@ export function Entrar() {
                 aria-label="Atrás"
                 onClick={() => {
                   setError(null);
-                  setPaso('telefono');
+                  setPaso('correo');
                 }}
               >
                 <Icono nombre="atras" tamano={20} grosor={2.2} />
@@ -148,32 +148,33 @@ export function Entrar() {
             </div>
           </div>
 
-          {paso === 'telefono' && (
+          {paso === 'correo' && (
             <form
               className="paso"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (esTelefonoValido(telefono) && !enviando) void pedirCodigo();
+                if (esCorreoValido(correo) && !enviando) void pedirCodigo();
               }}
             >
               <div>
                 <h1 id="paso-titulo" className="paso-titulo">
-                  Tu teléfono
+                  Tu correo
                 </h1>
-                <p className="paso-texto">Te mandamos un código por WhatsApp para comprobar que es tuyo. Si es tu primera vez, aquí mismo creas tu cuenta.</p>
+                <p className="paso-texto">Te mandamos un código para comprobar que es tuyo. Si es tu primera vez, aquí mismo creas tu cuenta.</p>
               </div>
               <label className="campo">
-                Número de celular
+                Correo electrónico
                 <span className="campo-caja">
-                  <span>+52</span>
-                  <span className="campo-separador" aria-hidden="true" />
                   <input
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    placeholder="55 1234 5678"
-                    value={formatearTelefono(telefono)}
-                    onChange={(e) => setTelefono(normalizarTelefono(e.target.value))}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="tucorreo@ejemplo.com"
+                    maxLength={254}
+                    value={correo}
+                    onChange={(e) => setCorreo(e.target.value)}
                     autoFocus
                   />
                 </span>
@@ -183,11 +184,11 @@ export function Entrar() {
                   {error}
                 </p>
               )}
-              <button type="submit" className="boton boton-primario" disabled={!esTelefonoValido(telefono) || enviando} aria-busy={enviando}>
+              <button type="submit" className="boton boton-primario" disabled={!esCorreoValido(correo) || enviando} aria-busy={enviando}>
                 {enviando ? 'Mandando el código…' : 'Continuar'}
               </button>
               <Link to="/recuperar" style={{ alignSelf: 'center', padding: 10, fontSize: 15, fontWeight: 600 }}>
-                Cambié o perdí mi teléfono
+                Cambié o perdí mi correo
               </Link>
             </form>
           )}
@@ -204,7 +205,7 @@ export function Entrar() {
                 <h1 id="paso-titulo" className="paso-titulo">
                   Tu código
                 </h1>
-                <p className="paso-texto">Escribe los 6 números que te mandamos por WhatsApp al {formatearTelefono(telefono)}.</p>
+                <p className="paso-texto">Escribe los 6 números que te mandamos a {normalizarCorreo(correo)}. Si no lo ves, revisa la carpeta de spam.</p>
               </div>
               <CampoCodigo valor={codigo} onCambio={setCodigo} etiqueta="Código de 6 números" />
               {error && (
@@ -237,7 +238,7 @@ export function Entrar() {
                 <h1 id="paso-titulo" className="paso-titulo">
                   ¿Cómo te llamas?
                 </h1>
-                <p className="paso-texto">Este es el nombre que verán las personas de tus círculos. Tu teléfono nunca se le muestra a nadie.</p>
+                <p className="paso-texto">Este es el nombre que verán las personas de tus círculos. Tu correo nunca se le muestra a nadie.</p>
               </div>
               <label className="campo">
                 Tu nombre
@@ -262,7 +263,7 @@ export function Entrar() {
                 <h1 id="paso-titulo" className="paso-titulo">
                   Agrega Órbita a tu inicio
                 </h1>
-                <p className="paso-texto">Así abre como una app y la encuentras sin buscar el enlace de WhatsApp.</p>
+                <p className="paso-texto">Así abre como una app y la encuentras sin buscar el enlace.</p>
               </div>
               <PasosParaAgregar />
               <button type="button" className="boton boton-primario" onClick={terminar}>

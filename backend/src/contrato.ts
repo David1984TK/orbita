@@ -11,7 +11,7 @@ export type Avisos = {
 export type Cuenta = {
   id: string;
   /** Formato +52XXXXXXXXXX. Es el de quien mira su propia cuenta. */
-  telefono: string;
+  correo: string;
   /** `null` hasta que la persona escribe su nombre. */
   nombre: string | null;
   avisos: Avisos;
@@ -50,7 +50,7 @@ export type DetalleDeCirculo = ResumenDeCirculo & {
   enlace: string | null;
 };
 
-/** Lo que ve cualquiera que abre el enlace: lo mínimo, sin teléfonos. */
+/** Lo que ve cualquiera que abre el enlace: lo mínimo, sin correos. */
 export type VistaDeInvitacion = {
   nombre: string;
   moneda: 'pesos';

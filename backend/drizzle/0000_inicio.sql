@@ -19,7 +19,7 @@ CREATE TABLE "circulos" (
 --> statement-breakpoint
 CREATE TABLE "codigos_de_verificacion" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"telefono" text NOT NULL,
+	"correo" text NOT NULL,
 	"codigo_hash" text NOT NULL,
 	"intentos" smallint DEFAULT 0 NOT NULL,
 	"creado_en" timestamp with time zone DEFAULT now() NOT NULL,
@@ -30,13 +30,13 @@ CREATE TABLE "codigos_de_verificacion" (
 --> statement-breakpoint
 CREATE TABLE "cuentas" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"telefono" text,
+	"correo" text,
 	"nombre" text,
 	"creada_en" timestamp with time zone DEFAULT now() NOT NULL,
 	"ultimo_acceso" timestamp with time zone DEFAULT now() NOT NULL,
 	"eliminada_en" timestamp with time zone,
-	CONSTRAINT "cuentas_telefono_unique" UNIQUE("telefono"),
-	CONSTRAINT "cuentas_telefono_formato" CHECK ("cuentas"."telefono" is null or "cuentas"."telefono" ~ '^\+[1-9][0-9]{7,14}$'),
+	CONSTRAINT "cuentas_correo_unique" UNIQUE("correo"),
+	CONSTRAINT "cuentas_correo_formato" CHECK ("cuentas"."correo" is null or ("cuentas"."correo" = lower("cuentas"."correo") and char_length("cuentas"."correo") <= 254 and "cuentas"."correo" ~ '^[^@[:space:],]+@[^@[:space:],]+[.][^@[:space:],]+$')),
 	CONSTRAINT "cuentas_nombre_largo" CHECK ("cuentas"."nombre" is null or char_length("cuentas"."nombre") between 1 and 40)
 );
 --> statement-breakpoint
@@ -80,7 +80,7 @@ ALTER TABLE "integrantes" ADD CONSTRAINT "integrantes_cuenta_id_cuentas_id_fk" F
 ALTER TABLE "preferencias_de_avisos" ADD CONSTRAINT "preferencias_de_avisos_cuenta_id_cuentas_id_fk" FOREIGN KEY ("cuenta_id") REFERENCES "public"."cuentas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sesiones" ADD CONSTRAINT "sesiones_cuenta_id_cuentas_id_fk" FOREIGN KEY ("cuenta_id") REFERENCES "public"."cuentas"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "circulos_creador_idx" ON "circulos" USING btree ("creador_id");--> statement-breakpoint
-CREATE INDEX "codigos_telefono_idx" ON "codigos_de_verificacion" USING btree ("telefono","creado_en");--> statement-breakpoint
+CREATE INDEX "codigos_correo_idx" ON "codigos_de_verificacion" USING btree ("correo","creado_en");--> statement-breakpoint
 CREATE INDEX "codigos_ip_idx" ON "codigos_de_verificacion" USING btree ("ip_hash","creado_en");--> statement-breakpoint
 CREATE INDEX "eventos_cuenta_idx" ON "eventos" USING btree ("cuenta_id","creado_en");--> statement-breakpoint
 CREATE INDEX "integrantes_cuenta_idx" ON "integrantes" USING btree ("cuenta_id");--> statement-breakpoint
