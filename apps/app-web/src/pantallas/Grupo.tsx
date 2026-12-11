@@ -30,7 +30,7 @@ export function Grupo() {
         </ul>
       </section>
       <p className="nota" style={{ color: 'var(--texto-2)' }}>
-        Aquí verás quién va al día y quién se atrasa cuando el círculo empiece a aportar. Los teléfonos y los montos de cada persona no se muestran a los demás.
+        Aquí verás quién va al día y quién se atrasa cuando el círculo empiece a aportar. Los correos y los montos de cada persona no se muestran a los demás.
       </p>
     </Marco>
   );

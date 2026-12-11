@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { formatearTelefono, normalizarTelefono } from '@dominio/telefono';
 import { api, ErrorApi, type Avisos } from '../api';
 import { Icono } from '../componentes/Icono';
 import { Marco } from '../componentes/Marco';
@@ -63,18 +62,18 @@ export function Perfil() {
         </span>
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 className="titulo">{nombre}</h1>
-          <p style={{ marginTop: 4, fontSize: 15, color: 'var(--texto-2)' }}>+52 {formatearTelefono(normalizarTelefono(cuenta.telefono))}</p>
+          <p style={{ marginTop: 4, fontSize: 15, color: 'var(--texto-2)', overflowWrap: 'anywhere' }}>{cuenta.correo}</p>
         </div>
         <span className="chip chip-exito">
           <Icono nombre="palomita" tamano={16} grosor={2.4} />
-          Teléfono verificado
+          Correo verificado
         </span>
       </header>
 
       <div className="fila" style={{ alignItems: 'flex-start' }}>
         <section className="tarjeta" aria-labelledby="avisos-t" style={{ flex: '3 1 440px', padding: '24px 24px 8px' }}>
           <h2 id="avisos-t" className="subtitulo" style={{ marginBottom: 4 }}>
-            Avisos por WhatsApp
+            Avisos por correo
           </h2>
           <p style={{ margin: '4px 0 6px', fontSize: 14, lineHeight: 1.45, color: 'var(--texto-2)' }}>Elige cuáles quieres recibir. Los mandamos cuando tus círculos empiecen a aportar.</p>
           <ul className="lista">
@@ -119,7 +118,7 @@ export function Perfil() {
       )}
 
       <div className="tarjeta" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 24px' }}>
-        <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>Para volver a entrar necesitarás un código por WhatsApp.</span>
+        <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>Para volver a entrar necesitarás un código que te mandamos a tu correo.</span>
         <button type="button" className="boton boton-peligro" onClick={() => void cerrarSesion()}>
           Cerrar sesión en este navegador
         </button>
@@ -130,7 +129,7 @@ export function Perfil() {
           Eliminar mi cuenta
         </h2>
         <p style={{ fontSize: 14, lineHeight: 1.45, color: 'var(--texto-2)' }}>
-          Borramos tu nombre y tu teléfono y cerramos tus sesiones. Los círculos que creaste y aún se están llenando se cancelan, y sales de los demás. No se puede deshacer.
+          Borramos tu nombre y tu correo y cerramos tus sesiones. Los círculos que creaste y aún se están llenando se cancelan, y sales de los demás. No se puede deshacer.
         </p>
         {confirmando ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

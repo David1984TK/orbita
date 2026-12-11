@@ -160,7 +160,7 @@ export function Invitacion() {
               </Link>
             )}
             <p className="nota-chica" style={{ marginTop: -8 }}>
-              Sin instalar nada. Para unirte creas tu cuenta con tu teléfono.
+              Sin instalar nada. Para unirte creas tu cuenta con tu correo.
             </p>
           </section>
 

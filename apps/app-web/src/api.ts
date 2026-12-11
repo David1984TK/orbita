@@ -68,8 +68,8 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
 }
 
 export const api = {
-  pedirCodigo: (telefono: string) => pedir<void>('POST', '/auth/codigo', { telefono }),
-  verificar: (telefono: string, codigo: string) => pedir<RespuestaDeVerificar>('POST', '/auth/verificar', { telefono, codigo }),
+  pedirCodigo: (correo: string) => pedir<void>('POST', '/auth/codigo', { correo }),
+  verificar: (correo: string, codigo: string) => pedir<RespuestaDeVerificar>('POST', '/auth/verificar', { correo, codigo }),
   salir: () => pedir<void>('POST', '/auth/salir'),
 
   yo: () => pedir<{ cuenta: Cuenta }>('GET', '/yo').then((r) => r.cuenta),

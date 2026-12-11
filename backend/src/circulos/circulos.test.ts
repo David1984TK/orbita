@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { crearEntorno, telefonoNuevo } from '../prueba/entorno';
+import { crearEntorno, correoNuevo } from '../prueba/entorno';
 import type { Entorno } from '../prueba/entorno';
 
 let e: Entorno;
@@ -12,7 +12,7 @@ afterEach(async () => {
 
 /** Una persona con sesión y nombre. */
 async function persona(nombre: string) {
-  const tel = telefonoNuevo();
+  const tel = correoNuevo();
   const { cookie, cuenta } = await e.iniciarSesion(tel);
   await e.llamar('PATCH', '/api/yo', { cookie, cuerpo: { nombre } });
   e.avanzar(1000);
@@ -49,7 +49,7 @@ describe('crear un círculo', () => {
   });
 
   it('pide el nombre antes de crear', async () => {
-    const { cookie } = await e.iniciarSesion(telefonoNuevo());
+    const { cookie } = await e.iniciarSesion(correoNuevo());
     const r = await crear({ cookie });
     expect(r.estado).toBe(409);
     expect(r.json.error).toBe('falta_nombre');
@@ -93,7 +93,7 @@ describe('crear un círculo', () => {
 });
 
 describe('la invitación', () => {
-  it('cualquiera ve lo mínimo, sin teléfonos y con solo el primer nombre', async () => {
+  it('cualquiera ve lo mínimo, sin correos y con solo el primer nombre', async () => {
     const lupita = await persona('Lupita Hernández');
     const enlace = (await crear(lupita)).json.circulo.enlace as string;
 
@@ -161,7 +161,7 @@ describe('entrar a un círculo', () => {
     const lupita = await persona('Lupita');
     const ruta = `/api/invitaciones/${codigoDe((await crear(lupita)).json.circulo.enlace)}/entrar`;
     expect((await e.llamar('POST', ruta)).estado).toBe(401);
-    const { cookie } = await e.iniciarSesion(telefonoNuevo());
+    const { cookie } = await e.iniciarSesion(correoNuevo());
     const r = await e.llamar('POST', ruta, { cookie });
     expect(r.estado).toBe(409);
     expect(r.json.error).toBe('falta_nombre');
@@ -215,7 +215,7 @@ describe('quién puede ver qué', () => {
     expect((await e.llamar('GET', '/api/circulos/no-es-un-id', { cookie: intruso.cookie })).estado).toBe(404);
   });
 
-  it('nadie recibe el teléfono de otra persona', async () => {
+  it('nadie recibe el correo de otra persona', async () => {
     const lupita = await persona('Lupita');
     const beto = await persona('Beto');
     const c = (await crear(lupita)).json.circulo;

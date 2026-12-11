@@ -1,9 +1,9 @@
 // Arranque local: `npm run dev`. En desarrollo la base vive en .pglite/ y el
-// código de WhatsApp se escribe en esta consola.
+// código por correo se escribe en esta consola.
 
 import { serve } from '@hono/node-server';
 import { crearApp } from './app';
-import { enConsola, sinProveedor } from './auth/enviador';
+import { enConsola, porCorreo, sinProveedor } from './auth/enviador';
 import { abrirBase } from './base/conexion';
 import { leerConfig } from './config';
 
@@ -13,9 +13,15 @@ const { db } = await abrirBase({
   carpetaLocal: config.entorno === 'produccion' ? undefined : '.pglite',
 });
 
-// Cuando se elija el proveedor de WhatsApp, se conecta aquí. Mientras tanto, en
-// producción no se manda nada.
-const enviador = config.entorno === 'produccion' ? sinProveedor : enConsola;
+// El correo sale por Resend si hay llave y remitente; si no, en producción no se
+// manda nada (falla en vez de fingir) y en desarrollo el código va a la consola.
+const { RESEND_API_KEY, CORREO_REMITENTE } = process.env;
+const enviador =
+  RESEND_API_KEY && CORREO_REMITENTE
+    ? porCorreo({ apiKey: RESEND_API_KEY, remitente: CORREO_REMITENTE })
+    : config.entorno === 'produccion'
+      ? sinProveedor
+      : enConsola;
 
 const app = crearApp({ db, config, enviador, ahora: () => new Date() });
 const puerto = Number(process.env.PUERTO ?? 8787);

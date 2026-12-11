@@ -19,24 +19,24 @@ export function Recuperar() {
           <div className="paso">
             <div>
               <h1 id="paso-titulo" className="paso-titulo">
-                Cambié o perdí mi teléfono
+                Cambié o perdí mi correo
               </h1>
-              <p className="paso-texto">Tu número de celular es tu acceso a Órbita: con él recibes el código por WhatsApp.</p>
+              <p className="paso-texto">Tu correo es tu acceso a Órbita: ahí recibes el código para entrar.</p>
             </div>
             <ul className="lista lista-blanca">
               <li style={{ minHeight: 56 }}>
                 <span className="lista-texto" style={{ fontSize: 16 }}>
-                  <strong>Si conservas el mismo número</strong> en un teléfono nuevo, entra normal: te mandamos un código y listo.
+                  <strong>Si conservas el mismo correo</strong> en un teléfono nuevo, entra normal: te mandamos un código y listo.
                 </span>
               </li>
               <li style={{ minHeight: 56 }}>
                 <span className="lista-texto" style={{ fontSize: 16 }}>
-                  <strong>Si cambiaste de número</strong>, todavía no podemos pasar tu cuenta a otro. Estamos construyendo la recuperación con confirmación de tu grupo.
+                  <strong>Si cambiaste de correo</strong>, todavía no podemos pasar tu cuenta a otro. Estamos construyendo la recuperación con confirmación de tu grupo.
                 </span>
               </li>
             </ul>
             <Link to="/entrar" className="boton boton-primario">
-              Entrar con mi número
+              Entrar con mi correo
             </Link>
           </div>
         </section>

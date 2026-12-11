@@ -1,5 +1,5 @@
 {
-  "id": "ef262035-e715-4993-a823-26de58f71ee1",
+  "id": "971c3aa1-2b7e-4580-946d-3c1960796db0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -151,8 +151,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "telefono": {
-          "name": "telefono",
+        "correo": {
+          "name": "correo",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -197,11 +197,11 @@
         }
       },
       "indexes": {
-        "codigos_telefono_idx": {
-          "name": "codigos_telefono_idx",
+        "codigos_correo_idx": {
+          "name": "codigos_correo_idx",
           "columns": [
             {
-              "expression": "telefono",
+              "expression": "correo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -258,8 +258,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "telefono": {
-          "name": "telefono",
+        "correo": {
+          "name": "correo",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -295,19 +295,19 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "cuentas_telefono_unique": {
-          "name": "cuentas_telefono_unique",
+        "cuentas_correo_unique": {
+          "name": "cuentas_correo_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "telefono"
+            "correo"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "cuentas_telefono_formato": {
-          "name": "cuentas_telefono_formato",
-          "value": "\"cuentas\".\"telefono\" is null or \"cuentas\".\"telefono\" ~ '^\\+[1-9][0-9]{7,14}$'"
+        "cuentas_correo_formato": {
+          "name": "cuentas_correo_formato",
+          "value": "\"cuentas\".\"correo\" is null or (\"cuentas\".\"correo\" = lower(\"cuentas\".\"correo\") and char_length(\"cuentas\".\"correo\") <= 254 and \"cuentas\".\"correo\" ~ '^[^@[:space:],]+@[^@[:space:],]+[.][^@[:space:],]+$')"
         },
         "cuentas_nombre_largo": {
           "name": "cuentas_nombre_largo",

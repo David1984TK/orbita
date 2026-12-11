@@ -25,16 +25,21 @@ export const cuentas = pgTable(
   'cuentas',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    /** Formato internacional: +52 y 10 dígitos. Es null cuando la cuenta se eliminó. */
-    telefono: text('telefono').unique(),
+    /** En minúsculas y sin espacios (ver normalizarCorreo). Es null cuando la cuenta se eliminó. */
+    correo: text('correo').unique(),
     nombre: text('nombre'),
     creadaEn: marca('creada_en').notNull().defaultNow(),
     ultimoAcceso: marca('ultimo_acceso').notNull().defaultNow(),
-    /** Anonimizada: sin teléfono ni nombre, pero sigue existiendo para los círculos. */
+    /** Anonimizada: sin correo ni nombre, pero sigue existiendo para los círculos. */
     eliminadaEn: marca('eliminada_en'),
   },
   (t) => [
-    check('cuentas_telefono_formato', sql`${t.telefono} is null or ${t.telefono} ~ '^\\+[1-9][0-9]{7,14}$'`),
+    // Es una red de seguridad: la validación de verdad está en el dominio. Obliga a
+    // que lo guardado sea una sola dirección en minúsculas.
+    check(
+      'cuentas_correo_formato',
+      sql`${t.correo} is null or (${t.correo} = lower(${t.correo}) and char_length(${t.correo}) <= 254 and ${t.correo} ~ '^[^@[:space:],]+@[^@[:space:],]+[.][^@[:space:],]+$')`,
+    ),
     check('cuentas_nombre_largo', sql`${t.nombre} is null or char_length(${t.nombre}) between 1 and 40`),
   ],
 );
@@ -43,7 +48,7 @@ export const codigosDeVerificacion = pgTable(
   'codigos_de_verificacion',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    telefono: text('telefono').notNull(),
+    correo: text('correo').notNull(),
     /** HMAC del código. El código en claro nunca se guarda. */
     codigoHash: text('codigo_hash').notNull(),
     intentos: smallint('intentos').notNull().default(0),
@@ -54,7 +59,7 @@ export const codigosDeVerificacion = pgTable(
     ipHash: text('ip_hash').notNull(),
   },
   (t) => [
-    index('codigos_telefono_idx').on(t.telefono, t.creadoEn),
+    index('codigos_correo_idx').on(t.correo, t.creadoEn),
     index('codigos_ip_idx').on(t.ipHash, t.creadoEn),
   ],
 );

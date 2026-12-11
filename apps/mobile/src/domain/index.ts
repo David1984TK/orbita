@@ -5,6 +5,7 @@ export {
   normalizarTelefono,
   LARGO_TELEFONO,
 } from './telefono';
+export { esCorreoValido, normalizarCorreo, LARGO_MAXIMO_CORREO } from './correo';
 export {
   esCodigoCompleto,
   formatearCuentaAtras,
