@@ -302,6 +302,74 @@ URL_POSTGRES_DE_PRUEBA=postgres://postgres:prueba@127.0.0.1:54329/orbita_prueba 
 | C | Identidad y recuperación por el grupo | KYC elegido y W2 |
 | D | Lectura de la cadena: aportes, turnos, retiros y puntaje | Contratos de la Etapa 1 en testnet |
 
+## Llevarlo a AWS (después de abrir con Neon y Vercel)
+
+**Decisión vigente:** para abrir el registro seguimos con Neon (Postgres) y
+Vercel. AWS es el siguiente paso, no un requisito. Conviene decidirlo **antes
+de tener cuentas reales**: hoy no hay datos de producción que migrar.
+
+**Lo que ya existe en AWS** (diciembre de 2026): una cuenta personal con el
+plan gratuito, un proyecto en la región `us-east-2` y el perfil `orbita` del
+AWS CLI. Todos los recursos regionales deben crearse en esa región; no se
+pueden crear en otras. No se ha creado ningún recurso. El plan gratuito
+paga con créditos (de 100 a 200 dólares) y dura 6 meses; no cobra mientras no se
+cambie a un plan de pago.
+
+### Cómo encajaría
+
+| Pieza de hoy | En AWS | Notas |
+|---|---|---|
+| Servidor Hono (`backend/`) | AWS Lambda detrás de API Gateway | Hono trae un adaptador para Lambda (`hono/aws-lambda`); el servidor local con `@hono/node-server` no cambia |
+| Postgres de Neon | Aurora PostgreSQL | Solo cambia `DATABASE_URL`; el esquema y las migraciones son las mismas |
+| Limpieza diaria (`npm run limpiar`) | EventBridge Scheduler que invoca una Lambda | Llama a `limpiarVencidos`, ya probada |
+| Landing y app web | Se quedan en Vercel | No hay razón para moverlas |
+| Dominio | Se queda en Hostinger y Vercel | `/api/*` se reescribe desde la landing hacia API Gateway |
+
+Que `/api` siga pareciendo del mismo sitio no es un detalle: la cookie de sesión
+es `__Host-`, solo vale en el mismo origen, y la lista de orígenes permitidos de
+la API depende de eso. Por eso no se publica la API en otro dominio.
+
+### Qué no se debe asumir
+
+- **Aurora DSQL no es un reemplazo directo.** El código usa un bloqueo de fila
+  (`for update`) al entrar a un círculo, llaves foráneas y una restricción sobre
+  el formato del correo. No está verificado que DSQL las acepte igual; habría que
+  correr las pruebas contra él antes de considerarlo.
+- **Conexiones desde Lambda.** Cada Lambda abre su propia conexión a Postgres.
+  Hay que reutilizarla entre invocaciones y limitar el tamaño del pool; si el
+  tráfico crece, hará falta un servicio que agrupe conexiones, con su costo.
+- **La IP de origen cambia de lugar.** Los límites de envío usan la IP de quien
+  pide el código. Detrás de Vercel y API Gateway hay que fijar qué encabezado se
+  confía, o el límite se vuelve evadible o bloquea a todos.
+- **Correo.** Resend sigue sirviendo. Amazon SES sería otro `Enviador`, pero no
+  está verificado que entre en el plan gratuito de esta cuenta.
+- **Secretos.** El secreto de los códigos y la llave de correo deben vivir fuera
+  del código. Qué servicio de AWS los guarda, y si entra en el plan gratuito, está
+  por verificar.
+- **Los costos hay que medirlos, no suponerlos.** Aurora es lo que más puede
+  gastar de los créditos. Antes de crearla se estima con la herramienta de
+  precios de AWS y se fija un presupuesto con alerta.
+
+### Fases
+
+1. **Preparar el código (sin tocar AWS).** Adaptador de Lambda, conexión
+   reutilizable, la Lambda de limpieza y la decisión del encabezado de IP.
+   Se prueba en local; no gasta nada.
+2. **Preguntas de diseño que decides tú.** Cuánta guía quieres de mi parte
+   (baja, media o alta), el tope de gasto mensual y si Aurora cabe en el
+   presupuesto. Mientras tanto, Neon.
+3. **Crear recursos, uno por uno, con tu OK explícito.** Primero el presupuesto
+   y la alerta de gasto, luego la base, luego Lambda y API Gateway. Antes de
+   cada uno te digo qué es, dónde y cuánto puede costar.
+4. **Probar contra AWS con datos de prueba** y revisar la factura y los créditos
+   disponibles.
+5. **Cambiar `/api` de la landing hacia AWS** y apagar Neon, solo si todo lo
+   anterior salió bien. Si falla, se vuelve a Neon cambiando una variable.
+
+Reglas mientras tanto: ningún recurso se crea sin tu aprobación, y la cuenta se
+mantiene en el plan gratuito. Si algo pide pasar a un plan de pago, se detiene el
+trabajo y se te pregunta.
+
 ## Lo que necesito de ti para llegar a producción
 
 El servidor se construye y se prueba completo en local sin nada de esto. Para
