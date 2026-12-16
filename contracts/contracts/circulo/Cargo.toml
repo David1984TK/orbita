@@ -13,3 +13,6 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+reputacion = { path = "../reputacion" }
+garantia = { path = "../garantia" }
+fondo = { path = "../fondo" }
