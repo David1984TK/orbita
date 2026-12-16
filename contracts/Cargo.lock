@@ -305,6 +305,9 @@ dependencies = [
 name = "circulo"
 version = "0.0.0"
 dependencies = [
+ "fondo",
+ "garantia",
+ "reputacion",
  "soroban-sdk",
 ]
 

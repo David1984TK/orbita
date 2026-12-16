@@ -13,8 +13,9 @@
   🌐 <a href="https://tuorbita.com.mx"><b>tuorbita.com.mx</b></a> — conoce la página de Órbita
 </p>
 
-**Estado:** base del proyecto creada (app y contratos compilan). Siguiente paso:
-el spike de la wallet con Pollar, Etapa 0 del [roadmap](#roadmap).
+**Estado:** app, backend y la base de los cuatro contratos (con pruebas) listos;
+nada desplegado todavía. Siguiente paso: el spike de la wallet con Pollar,
+Etapa 0 del [roadmap](#roadmap).
 
 ---
 
@@ -216,9 +217,10 @@ docs/                      Documentación técnica
 privado/                   Plan de negocio y cuestionarios (fuera de git, no se publica)
 ```
 
-> Los cuatro contratos son todavía el ejemplo que genera el CLI de Stellar
-> (`hello`): compilan y pasan su prueba, pero **no tienen lógica de Órbita**. Esa
-> lógica es la Etapa 1 del roadmap.
+> Los cuatro contratos ya tienen la base de la lógica de Órbita: formación,
+> aportes, cobro del turno, garantías, reputación, Fondo de Protección y la
+> escalera de incumplimiento, con 36 pruebas. Todavía no están desplegados ni
+> auditados. Detalle en [`contracts/README.md`](contracts/README.md).
 
 ### Correr el proyecto
 
