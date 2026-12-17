@@ -13,9 +13,9 @@
   🌐 <a href="https://tuorbita.com.mx"><b>tuorbita.com.mx</b></a> — conoce la página de Órbita
 </p>
 
-**Estado:** app, backend y la base de los cuatro contratos (con pruebas) listos;
-nada desplegado todavía. Siguiente paso: el spike de la wallet con Pollar,
-Etapa 0 del [roadmap](#roadmap).
+**Estado:** app, backend y los cuatro contratos (con pruebas) listos; los
+contratos ya corren en testnet. Siguiente paso: que la app web firme y lea del
+contrato, Parte 2 del [roadmap del Instaward](docs/roadmap.md).
 
 ---
 
@@ -110,8 +110,9 @@ El símbolo es una **Ó cuyo acento es el turno**. Nace del nombre, y el punto
 
 ### Entrar
 
-Teléfono, código por WhatsApp, creación de la llave con Face ID y verificación
-de identidad. La llave no es solo un login: **es la que firma las
+Correo, código por correo, creación de la llave con Face ID y verificación de
+identidad. Las capturas todavía muestran la versión anterior, con teléfono y
+WhatsApp. La llave no es solo un login: **es la que firma las
 transacciones en la red**.
 
 ![Pantallas de entrada](design/pantallas-entrar.png)
@@ -204,7 +205,7 @@ apps/
       domain/                Tipos del círculo, exposición neta, la rueda (semanas, turnos, fechas y montos), el desglose del aporte y del retiro, el grupo (quién va al día), cómo se crea un círculo y cómo se llena, la lista de círculos de la persona (cuál se ve, cómo se actualiza uno), las reglas de la recuperación del acceso y validación del teléfono y del código
       components/            Piezas reutilizables (logo, rueda, medidor, barra de pestañas, avisos flotantes en pila, selector de círculo, margen de abajo para la barra de gestos, rayitas de progreso, ícono de Face ID / huella)
       screens/               Pantallas — las cuatro de entrada (teléfono, código, llave e identidad), "Mi círculo" con su barra de pestañas, "Aportar", "Tu turno" (retirar), "El grupo", "Mi historial", "Nuevo círculo" y "Mis círculos", las cinco de recuperar el acceso y "Formando tu círculo"
-      servicios/             Verificación por WhatsApp, llave, identidad, círculos, aportes, retiros, historial, recuperación y compartir: interfaz y versión simulada solo para desarrollo
+      servicios/             Verificación por correo, llave, identidad, círculos, aportes, retiros, historial, recuperación y compartir: interfaz y versión simulada solo para desarrollo
   landing/                 Página de promoción (HTML, CSS y JavaScript sin compilación), publicada en https://tuorbita.com.mx
 contracts/                 Workspace de Cargo para Soroban
   contracts/
@@ -219,7 +220,8 @@ privado/                   Plan de negocio y cuestionarios (fuera de git, no se 
 
 > Los cuatro contratos ya tienen la base de la lógica de Órbita: formación,
 > aportes, cobro del turno, garantías, reputación, Fondo de Protección y la
-> escalera de incumplimiento, con 36 pruebas. Todavía no están desplegados ni
+> escalera de incumplimiento, con 42 pruebas. Están desplegados en testnet con
+> un token de prueba (`contracts/scripts/testnet.sh`) y todavía no están
 > auditados. Detalle en [`contracts/README.md`](contracts/README.md).
 
 ### Correr el proyecto
@@ -287,6 +289,9 @@ ejecutarlo.
 ---
 
 ## Roadmap
+
+> El sprint del Instaward, dividido en partes (testnet con la app web
+> primero, mainnet después), está en [`docs/roadmap.md`](docs/roadmap.md).
 
 Seis etapas ordenadas **por riesgo, no por facilidad**: lo que puede matar el
 proyecto se prueba primero. Todo corre contra **testnet** hasta que existan
@@ -362,9 +367,9 @@ sin preguntar qué significa ninguna palabra de la pantalla.
 ### Etapa 3 · Integraciones
 
 **Se construye** — Blend para el rendimiento de las garantías, un anchor
-mexicano para la rampa de pesos, el proveedor de KYC y las notificaciones por
-WhatsApp. Aquí entra también el servidor (TypeScript sobre Node), que manda y
-verifica el código de WhatsApp.
+mexicano para la rampa de pesos, el proveedor de KYC y los avisos por correo
+(Gmail). Aquí entra también el servidor (TypeScript sobre Node), que manda y
+verifica el código por correo.
 
 **Se prueba** — con dinero real en montos mínimos y únicamente entre gente del
 equipo, antes de tocar dinero ajeno.
