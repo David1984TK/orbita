@@ -1,0 +1,22 @@
+{
+  "name": "orbita-blend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prueba técnica en testnet: depósito y retiro en Blend para el futuro Fondo de Protección",
+  "scripts": {
+    "prueba": "tsx src/prueba-testnet.ts",
+    "test": "vitest run",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@blend-capital/blend-sdk": "^4.0.0",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
