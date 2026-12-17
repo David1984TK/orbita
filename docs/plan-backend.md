@@ -146,6 +146,41 @@ hace cumplir la transacción de entrada, que bloquea la fila del círculo
 corre contra un PostgreSQL real, porque PGlite atiende de una en una y no
 demostraría nada.
 
+### Conexión con testnet (primer corte, Parte 2 del roadmap)
+
+- **Dirección pública por cuenta.** `cuentas.direccion_stellar` (única), con
+  prueba de propiedad: `GET /api/yo/direccion/reto` da un texto de un solo uso
+  que vence en 5 minutos, la persona lo firma con su llave y lo manda en
+  `PUT /api/yo/direccion`. Nunca se guarda una llave. Por ahora solo cuentas G;
+  las C (wallets de Pollar) llegan con la Parte 7. No se puede cambiar si ya
+  organiza un círculo ligado al contrato.
+- **Círculo en red.** `circulos.circulo_en_red` y `red` ligan cada círculo con
+  su gemelo del contrato `circulo` mediante `POST /api/circulos/:id/red`. Solo
+  el organizador, una sola vez. Antes de aceptarlo, el servidor **lee** el
+  contrato por RPC y comprueba que existe, que el token es PESOS, que el
+  organizador es la dirección registrada y que la cuota (×10⁷) y los integrantes
+  coinciden. El servidor no firma nada de las personas.
+- **Pesos de prueba.** Solo en testnet y con `PESOS_EMISOR_SECRETO`,
+  `POST /api/pruebas/pesos` manda 10,000 PESOS a la dirección registrada, una
+  vez cada 24 horas por cuenta (`entregas_de_prueba`). Responde 409 si la cuenta
+  todavía no acepta PESOS. Si el envío salió pero no se confirmó, no se libera
+  el turno del día, para no mandar dos veces. En producción solo existe con
+  `RED=testnet` escrito de forma explícita.
+- **Variables nuevas:** `RED`, `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`,
+  `CONTRATO_CIRCULO`, `CONTRATO_PESOS`, `PESOS_EMISOR` y `PESOS_EMISOR_SECRETO`.
+  Migración `0002`.
+
+### Código de acceso por Gmail
+
+Gratis. Si `GMAIL_USUARIO` y `GMAIL_CONTRASENA_APP` están definidas, el código
+sale por SMTP de Gmail (smtp.gmail.com:465, TLS). El orden es Gmail, luego
+Resend y, si no hay ninguno, la consola en desarrollo y un error en producción.
+`GMAIL_REMITENTE_VISIBLE` es opcional (por omisión "Órbita"). Límites: unos 500
+destinatarios al día con una cuenta personal, el remitente siempre es la
+dirección @gmail.com y la contraseña de aplicación pide verificación en dos
+pasos. Sirve para testnet y el piloto; para un remitente con el dominio
+`tuorbita.com.mx` se pasa a Resend.
+
 ### Fases siguientes (no se crean todavía)
 
 | Fase | Tablas | Depende de |

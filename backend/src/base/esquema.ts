@@ -10,6 +10,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -17,6 +18,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -29,6 +31,8 @@ export const cuentas = pgTable(
     /** En minúsculas y sin espacios (ver normalizarCorreo). Es null cuando la cuenta se eliminó. */
     correo: text('correo').unique(),
     nombre: text('nombre'),
+    /** Dirección pública en Stellar (G de cuenta o C de contrato). Nunca una llave privada. */
+    direccionStellar: text('direccion_stellar').unique(),
     creadaEn: marca('creada_en').notNull().defaultNow(),
     ultimoAcceso: marca('ultimo_acceso').notNull().defaultNow(),
     /** Anonimizada: sin correo ni nombre, pero sigue existiendo para los círculos. */
@@ -41,6 +45,7 @@ export const cuentas = pgTable(
       'cuentas_correo_formato',
       sql`${t.correo} is null or (${t.correo} = lower(${t.correo}) and char_length(${t.correo}) <= 254 and ${t.correo} ~ '^[^@[:space:],]+@[^@[:space:],]+[.][^@[:space:],]+$')`,
     ),
+    check('cuentas_direccion_formato', sql`${t.direccionStellar} is null or ${t.direccionStellar} ~ '^[GC][A-Z2-7]{55}$'`),
     check('cuentas_nombre_largo', sql`${t.nombre} is null or char_length(${t.nombre}) between 1 and 40`),
   ],
 );
@@ -99,8 +104,17 @@ export const circulos = pgTable(
       .references(() => cuentas.id),
     creadoEn: marca('creado_en').notNull().defaultNow(),
     completadoEn: marca('completado_en'),
+    /** Id (u32) del círculo gemelo en el contrato. Null hasta que el organizador lo registra. */
+    circuloEnRed: integer('circulo_en_red'),
+    /** En qué red vive el gemelo. Va junto con `circuloEnRed`. */
+    red: text('red'),
   },
   (t) => [
+    check('circulos_red_valida', sql`${t.red} is null or ${t.red} in ('testnet')`),
+    check('circulos_red_completa', sql`(${t.circuloEnRed} is null) = (${t.red} is null)`),
+    check('circulos_en_red_positivo', sql`${t.circuloEnRed} is null or ${t.circuloEnRed} >= 0`),
+    // Un círculo del contrato solo puede pertenecer a un círculo del servidor.
+    uniqueIndex('circulos_red_id_unico').on(t.red, t.circuloEnRed),
     check('circulos_integrantes_rango', sql`${t.totalIntegrantes} between 5 and 15`),
     check('circulos_cuota_positiva', sql`${t.cuotaCentavos} > 0`),
     check('circulos_estado_valido', sql`${t.estado} in ('formando', 'completo', 'cancelado')`),
@@ -164,4 +178,42 @@ export const eventos = pgTable(
     creadoEn: marca('creado_en').notNull().defaultNow(),
   },
   (t) => [index('eventos_cuenta_idx').on(t.cuentaId, t.creadoEn)],
+);
+
+/**
+ * Entregas del grifo de pruebas (solo testnet): sirve para el límite de una cada
+ * 24 h. Guarda el hash de la transacción, que es público; nada más.
+ */
+export const entregasDePrueba = pgTable(
+  'entregas_de_prueba',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cuentaId: uuid('cuenta_id')
+      .notNull()
+      .references(() => cuentas.id),
+    /** Unidades enteras de PESOS (sin los 7 decimales). */
+    pesos: integer('pesos').notNull(),
+    hashDeRed: text('hash_de_red'),
+    creadaEn: marca('creada_en').notNull().defaultNow(),
+  },
+  (t) => [index('entregas_cuenta_idx').on(t.cuentaId, t.creadaEn)],
+);
+
+/**
+ * Retos para probar que la persona controla la dirección que registra: un nonce
+ * de un solo uso, ligado a la cuenta y con vencimiento corto.
+ */
+export const retosDeDireccion = pgTable(
+  'retos_de_direccion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cuentaId: uuid('cuenta_id')
+      .notNull()
+      .references(() => cuentas.id),
+    nonce: text('nonce').notNull().unique(),
+    creadoEn: marca('creado_en').notNull().defaultNow(),
+    expiraEn: marca('expira_en').notNull(),
+    usadoEn: marca('usado_en'),
+  },
+  (t) => [index('retos_cuenta_idx').on(t.cuentaId, t.creadoEn)],
 );

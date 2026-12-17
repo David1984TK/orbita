@@ -10,7 +10,7 @@ if (!url) {
 }
 const { db, cerrar } = await abrirBase({ url });
 try {
-  const resultado = await limpiarVencidos({ db, config: leerConfig(), enviador: { enviarCodigo: async () => {} }, ahora: () => new Date() });
+  const resultado = await limpiarVencidos({ db, config: leerConfig(), enviador: { enviarCodigo: async () => {} }, cadena: { leerCirculo: async () => null }, grifo: null, ahora: () => new Date() });
   console.log(`Limpieza: ${resultado.codigos} códigos, ${resultado.sesiones} sesiones, ${resultado.eventos} eventos.`);
 } finally {
   await cerrar();

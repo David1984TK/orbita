@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { correoDelCodigo, enmascarar, porCorreo } from './enviador';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  correoDelCodigo,
+  elegirEnviador,
+  enConsola,
+  enmascarar,
+  porCorreo,
+  porGmail,
+  sinProveedor,
+} from './enviador';
 
 describe('enmascarar', () => {
   it('no deja ver la dirección completa', () => {
@@ -48,5 +56,124 @@ describe('porCorreo (Resend)', () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain('422');
     expect((error as Error).message).not.toContain('ana@');
+  });
+});
+
+describe('porGmail', () => {
+  const base = { usuario: 'orbita@gmail.com', contrasenaDeAplicacion: 'abcd efgh ijkl mnop' };
+
+  it('manda al destinatario correcto, desde la cuenta de Gmail y sin enlaces', async () => {
+    const mensajes: Record<string, string>[] = [];
+    const enviador = porGmail({
+      ...base,
+      transporte: { sendMail: async (m) => void mensajes.push(m) },
+    });
+    await enviador.enviarCodigo('ana@ejemplo.test', '123456');
+
+    expect(mensajes).toHaveLength(1);
+    expect(mensajes[0]!.to).toBe('ana@ejemplo.test');
+    expect(mensajes[0]!.from).toBe('"Órbita" <orbita@gmail.com>');
+    expect(mensajes[0]!.subject).toContain('123456');
+    expect(mensajes[0]!.text).toContain('123456');
+    expect(mensajes[0]!.text! + mensajes[0]!.html).not.toMatch(/https?:\/\//);
+  });
+
+  it('traduce el error del proveedor sin la dirección ni la contraseña', async () => {
+    const enviador = porGmail({
+      ...base,
+      transporte: {
+        sendMail: async () => {
+          throw Object.assign(new Error('550 ana@ejemplo.test rechazado, pass abcd efgh ijkl mnop'), {
+            responseCode: 550,
+          });
+        },
+      },
+    });
+    const error = (await enviador.enviarCodigo('ana@ejemplo.test', '123456').catch((e: Error) => e)) as Error;
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toContain('550');
+    expect(error.message).not.toContain('ana@');
+    expect(error.message).not.toContain('abcd');
+    expect(error.message).not.toContain('gmail.com');
+  });
+});
+
+describe('porGmail con errores raros', () => {
+  it('un error null o undefined no rompe la traducción', async () => {
+    for (const raro of [null, undefined]) {
+      const enviador = porGmail({
+        usuario: 'orbita@gmail.com',
+        contrasenaDeAplicacion: 'x',
+        transporte: {
+          sendMail: async () => {
+            throw raro;
+          },
+        },
+      });
+      const error = (await enviador.enviarCodigo('ana@ejemplo.test', '123456').catch((e: Error) => e)) as Error;
+      expect(error.message).toBe('Gmail no pudo mandar el correo (desconocido).');
+    }
+  });
+});
+
+describe('elegirEnviador', () => {
+  it('avisa si solo hay una de las dos variables de Gmail, sin imprimir valores', () => {
+    for (const env of [{ GMAIL_USUARIO: 'secreto@gmail.com' }, { GMAIL_CONTRASENA_APP: 'clave-secreta' }]) {
+      const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const enviador = elegirEnviador(env, 'produccion');
+      expect(enviador).toBe(sinProveedor);
+      expect(aviso).toHaveBeenCalledTimes(1);
+      const texto = String(aviso.mock.calls[0]![0]);
+      expect(texto).toContain('incompleta');
+      expect(texto).not.toContain('secreto');
+      expect(texto).not.toContain('clave-secreta');
+      aviso.mockRestore();
+    }
+  });
+
+  it('no avisa si no hay variables de Gmail o están las dos', () => {
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    elegirEnviador({}, 'desarrollo');
+    elegirEnviador({ GMAIL_USUARIO: 'a@gmail.com', GMAIL_CONTRASENA_APP: 'x' }, 'produccion');
+    expect(aviso).not.toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  const gmail = { GMAIL_USUARIO: 'orbita@gmail.com', GMAIL_CONTRASENA_APP: 'x' };
+  const resend = { RESEND_API_KEY: 're_x', CORREO_REMITENTE: 'Órbita <a@ejemplo.test>' };
+
+  it('Gmail gana sobre Resend', async () => {
+    const porSmtp: string[] = [];
+    const porResend: string[] = [];
+    const enviador = elegirEnviador({ ...gmail, ...resend }, 'produccion', {
+      transporte: { sendMail: async (m) => void porSmtp.push(m.to) },
+      fetch: (async () => {
+        porResend.push('x');
+        return new Response('{}');
+      }) as unknown as typeof fetch,
+    });
+    await enviador.enviarCodigo('ana@ejemplo.test', '123456');
+    expect(porSmtp).toEqual(['ana@ejemplo.test']);
+    expect(porResend).toHaveLength(0);
+  });
+
+  it('con Gmail incompleto, usa Resend', async () => {
+    const porSmtp: string[] = [];
+    const porResend: string[] = [];
+    const enviador = elegirEnviador({ GMAIL_USUARIO: 'orbita@gmail.com', ...resend }, 'produccion', {
+      transporte: { sendMail: async (m) => void porSmtp.push(m.to) },
+      fetch: (async () => {
+        porResend.push('x');
+        return new Response('{}');
+      }) as unknown as typeof fetch,
+    });
+    await enviador.enviarCodigo('ana@ejemplo.test', '123456');
+    expect(porSmtp).toHaveLength(0);
+    expect(porResend).toHaveLength(1);
+  });
+
+  it('sin nada: consola en desarrollo y sinProveedor en producción', () => {
+    expect(elegirEnviador({}, 'desarrollo')).toBe(enConsola);
+    expect(elegirEnviador({}, 'produccion')).toBe(sinProveedor);
   });
 });

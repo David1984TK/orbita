@@ -15,6 +15,13 @@
       "when": 1796957560441,
       "tag": "0001_consentimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797465971376,
+      "tag": "0002_silky_shockwave",
+      "breakpoints": true
     }
   ]
 }
