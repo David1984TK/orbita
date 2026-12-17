@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ErrorApi, type Avisos } from '../api';
+import { useBilletera } from '../billetera';
+import { pesos } from '../dinero';
+import { enlaceDeCuenta, enlaceDeTransaccion } from '../stellar/expert';
+import { unidadesAPesos } from '../stellar/red';
 import { Icono } from '../componentes/Icono';
 import { Marco } from '../componentes/Marco';
 import { estaInstalada } from '../plataforma';
@@ -12,6 +16,100 @@ const AVISOS: { id: keyof Avisos; texto: string }[] = [
   { id: 'cercaMiTurno', texto: 'Cuando se acerca tu turno' },
   { id: 'atrasoDelGrupo', texto: 'Cuando alguien del grupo se atrasa' },
 ];
+
+type ResultadoDeGrifo = { tipo: 'exito'; hash: string; proximaEn: string } | { tipo: 'espera'; texto: string } | { tipo: 'error'; texto: string };
+
+const horaDe = (iso: string) =>
+  new Date(iso).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+
+function CuentaDePruebas() {
+  const { estado, saldo, pedirPesos, reintentar } = useBilletera();
+  const [pidiendo, setPidiendo] = useState(false);
+  const [resultado, setResultado] = useState<ResultadoDeGrifo | null>(null);
+  if (estado.fase === 'no_disponible') return null;
+
+  const pedir = async () => {
+    setResultado(null);
+    setPidiendo(true);
+    try {
+      const r = await pedirPesos();
+      setResultado({ tipo: 'exito', hash: r.hash, proximaEn: r.proximaEn });
+    } catch (e) {
+      if (e instanceof ErrorApi && e.codigo === 'espera') {
+        const cuando = e.detalle?.proximaEn;
+        setResultado({ tipo: 'espera', texto: cuando ? `Ya pediste pesos de prueba hoy. Puedes pedir de nuevo el ${horaDe(cuando)}${horaDe(cuando).endsWith('.') ? '' : '.'}` : e.mensaje });
+      } else if (e instanceof ErrorApi && e.codigo === 'sin_confirmar') {
+        setResultado({ tipo: 'espera', texto: 'Aún no se confirma. Revisa tu saldo en unos minutos y no pidas de nuevo.' });
+      } else {
+        setResultado({ tipo: 'error', texto: e instanceof ErrorApi ? e.mensaje : 'No pudimos cargar los pesos de prueba. Intenta de nuevo.' });
+      }
+    } finally {
+      setPidiendo(false);
+    }
+  };
+
+  const monto = saldo === null ? null : Number(unidadesAPesos(saldo));
+  return (
+    <section className="tarjeta" aria-labelledby="pruebas-t" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '20px 24px' }}>
+      <h2 id="pruebas-t" className="subtitulo" style={{ fontSize: 18 }}>
+        Tu cuenta de pruebas
+      </h2>
+      {estado.fase === 'preparando' && (
+        <div className="cargando" role="status" aria-live="polite">
+          <span className="giro" aria-hidden="true" />
+          {estado.paso}…
+        </div>
+      )}
+      {estado.fase === 'error' && (
+        <>
+          <p role="alert" className="campo-ayuda" style={{ fontSize: 14 }}>
+            {estado.mensaje}
+          </p>
+          <button type="button" className="boton boton-primario" style={{ alignSelf: 'flex-start' }} onClick={reintentar}>
+            Reintentar
+          </button>
+        </>
+      )}
+      {estado.fase === 'lista' && (
+        <>
+          <p style={{ fontSize: 14, color: 'var(--texto-2)' }}>
+            Cuenta{' '}
+            <a href={enlaceDeCuenta(estado.direccion)} target="_blank" rel="noopener noreferrer" title={estado.direccion}>
+              {estado.direccion.slice(0, 6)}…{estado.direccion.slice(-6)}
+            </a>
+          </p>
+          <p style={{ fontSize: 15 }}>
+            Saldo: <strong>{monto === null ? 'No pudimos leerlo' : pesos(monto, !Number.isInteger(monto))}</strong>
+          </p>
+          <p className="nota-chica">Son pesos de prueba, no valen dinero.</p>
+          <button type="button" className="boton boton-primario" style={{ alignSelf: 'flex-start' }} onClick={() => void pedir()} disabled={pidiendo} aria-busy={pidiendo}>
+            {pidiendo ? 'Cargando…' : 'Cargar 10,000 pesos de prueba'}
+          </button>
+          {resultado?.tipo === 'exito' && (
+            <p role="status" style={{ fontSize: 14 }}>
+              Listo, ya tienes 10,000 pesos de prueba.{' '}
+              <a href={enlaceDeTransaccion(resultado.hash)} target="_blank" rel="noopener noreferrer">
+                Ver movimiento
+              </a>
+              . Podrás pedir de nuevo el {horaDe(resultado.proximaEn)}
+              {horaDe(resultado.proximaEn).endsWith('.') ? '' : '.'}
+            </p>
+          )}
+          {resultado?.tipo === 'espera' && (
+            <p role="status" style={{ fontSize: 14 }}>
+              {resultado.texto}
+            </p>
+          )}
+          {resultado?.tipo === 'error' && (
+            <p role="alert" className="campo-ayuda" style={{ fontSize: 14 }}>
+              {resultado.texto}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 export function Perfil() {
   const navegar = useNavigate();
@@ -110,6 +208,8 @@ export function Perfil() {
           </div>
         </section>
       </div>
+
+      <CuentaDePruebas />
 
       {error && (
         <p role="alert" className="campo-ayuda" style={{ fontSize: 14 }}>

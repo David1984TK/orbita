@@ -59,6 +59,9 @@ Parte 1.**
 
 **Terminada cuando** cinco personas en cinco navegadores completan un ciclo en
 testnet desde la web: 25 aportes y 5 cobros, con sus enlaces en Stellar Expert.
+**Hecho** el 2026-12-17 con el círculo #7: bitácora y hashes en
+`contracts/despliegues/ciclo-web-testnet-20261217.md`. Queda pendiente un botón
+para devolver las garantías al terminar (`cerrar_integrante`).
 
 ### Parte 3 · Sitio de pruebas
 **Dueño:** David. **Depende de la Parte 2.**

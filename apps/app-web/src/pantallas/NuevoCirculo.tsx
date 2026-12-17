@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { desgloseDeAporte, PORCENTAJE_DE_COMISION } from '@dominio/aporte';
 import { MAX_INTEGRANTES, MAX_NOMBRE, MIN_INTEGRANTES } from '@dominio/nuevoCirculo';
-import { COMISION_DE_RETIRO, desgloseDeRetiro, PORCENTAJE_COMISION_ORBITA } from '@dominio/retiro';
 import { api, ErrorApi } from '../api';
 import { Icono } from '../componentes/Icono';
 import { Cabecera, Marco } from '../componentes/Marco';
@@ -21,8 +19,10 @@ export function NuevoCirculo() {
   const [cuota, setCuota] = useState(1000);
   const [intentado, setIntentado] = useState(false);
 
-  const aporte = desgloseDeAporte(cuota);
-  const retiro = desgloseDeRetiro(cuota * integrantes, 'pesos');
+  // Lo que cobra el contrato: bote menos 1%. Aportar no cuesta nada extra.
+  const bote = cuota * integrantes;
+  const comisionDeCobro = Math.round(bote) / 100;
+  const recibe = Math.round(bote * 99) / 100;
   const nombreLimpio = nombre.trim();
   const errorNombre = intentado && nombreLimpio.length === 0 ? 'Ponle un nombre a tu círculo.' : null;
 
@@ -133,13 +133,12 @@ export function NuevoCirculo() {
             <dt style={{ color: 'var(--texto-3)' }}>Dura</dt>
             <dd style={{ fontWeight: 600 }}>{integrantes} semanas</dd>
             <dt style={{ color: 'var(--texto-3)' }}>Bote de cada turno</dt>
-            <dd style={{ fontWeight: 600 }}>{pesos(retiro.bote)}</dd>
+            <dd style={{ fontWeight: 600 }}>{pesos(bote)}</dd>
             <dt style={{ color: 'var(--texto-3)' }}>Quien cobra recibe</dt>
-            <dd style={{ fontSize: 20, fontWeight: 700 }}>{pesos(retiro.recibes)}</dd>
+            <dd style={{ fontSize: 20, fontWeight: 700 }}>{pesos(recibe, !Number.isInteger(recibe))}</dd>
           </dl>
           <p className="nota" style={{ fontSize: 13 }}>
-            Con cada aporte se suma {pesos(aporte.comision, true)} de comisión ({PORCENTAJE_DE_COMISION}%). Al cobrar se restan {pesos(retiro.comisionOrbita)} (
-            {PORCENTAJE_COMISION_ORBITA}%) y {pesos(COMISION_DE_RETIRO)} del envío al banco.
+            Aportar no cuesta nada extra: cada quien paga solo su cuota. Al cobrar se descuenta {pesos(comisionDeCobro, !Number.isInteger(comisionDeCobro))} (1%) del bote.
           </p>
           <div style={{ flex: 1 }} />
           {errorApi && (
@@ -151,7 +150,7 @@ export function NuevoCirculo() {
             {creando ? 'Creando…' : 'Crear e invitar'}
           </button>
           <p className="nota-chica" style={{ marginTop: -6, color: 'var(--texto-3)' }}>
-            Se comparte por WhatsApp con un enlace
+            Se comparte con un enlace
           </p>
         </aside>
       </div>

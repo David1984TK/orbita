@@ -6,6 +6,8 @@ export function Grupo() {
   const r = useCirculoEnCurso();
   if (r.fase !== 'listo') return <SinCirculoCompleto r={r} />;
   const c = r.circulo;
+  const m = r.modelo;
+  const activo = m.estado === 'Activo';
 
   return (
     <Marco>
@@ -16,21 +18,30 @@ export function Grupo() {
           Integrantes
         </h2>
         <ul className="lista">
-          {c.participantes.map((p) => (
-            <li key={p.id} style={{ minHeight: 64 }}>
+          {m.integrantes.map((p) => (
+            <li key={p.direccion} style={{ minHeight: 64 }}>
               <span className={`avatar${p.esYo ? ' avatar-tuyo' : ''}`} aria-hidden="true">
                 {iniciales(p.nombre)}
               </span>
               <span className="lista-texto">
                 <span className="lista-principal">{p.esYo ? `${p.nombre} (tú)` : p.nombre}</span>
-                <span className="lista-secundario">{p.esOrganizador ? 'Creó el círculo' : 'Integrante'}</span>
+                <span className="lista-secundario">
+                  Lugar {p.posicion} · cobra en la ronda {p.posicion}
+                  {p.cobraAhora ? ' (esta ronda)' : ''}
+                </span>
               </span>
+              {activo ? (
+                <span className={`chip ${p.aporto ? 'chip-exito' : 'chip-ambar'}`}>{p.aporto ? 'Aportó' : 'Pendiente'}</span>
+              ) : (
+                <span className="chip chip-exito">Cumplió</span>
+              )}
             </li>
           ))}
         </ul>
       </section>
       <p className="nota" style={{ color: 'var(--texto-2)' }}>
-        Aquí verás quién va al día y quién se atrasa cuando el círculo empiece a aportar. Los correos y los montos de cada persona no se muestran a los demás.
+        {activo ? `Ronda ${m.ronda} de ${m.rondas}: ` : ''}
+        así va cada persona. Los correos y los montos de cada persona no se muestran a los demás.
       </p>
     </Marco>
   );

@@ -81,7 +81,13 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     entorno,
     secretoDeCodigos: env.SECRETO_DE_CODIGOS ?? 'secreto-solo-para-desarrollo-y-pruebas',
-    origenesPermitidos: ['http://127.0.0.1:5174', 'http://localhost:5174'],
+    // ORIGENES_PERMITIDOS suma orígenes locales, p. ej. p1.localhost:5174 … p5.localhost:5174
+    // para probar con cinco personas en cinco navegadores aislados.
+    origenesPermitidos: [
+      'http://127.0.0.1:5174',
+      'http://localhost:5174',
+      ...(env.ORIGENES_PERMITIDOS?.split(',').map((o) => o.trim()).filter(Boolean) ?? []),
+    ],
     urlPublica: env.URL_PUBLICA ?? 'http://127.0.0.1:5174',
     rutaDeLaApp: '/app',
     red: leerRed(env),
