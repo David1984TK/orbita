@@ -63,11 +63,14 @@ function crearFirmante(par: Keypair, red: string): LlaveDeDesarrollo {
   return {
     direccion: () => par.publicKey(),
     async firmarMensaje(texto) {
+      exigirTestnet();
       // TextEncoder y no `Buffer.from(texto)`: en la web ese camino rompió.
       const firma = par.sign(new TextEncoder().encode(texto) as unknown as Parameters<typeof par.sign>[0]);
       return codificarBase64(new Uint8Array(firma));
     },
     async firmarTransaccion(xdrBase64, pass) {
+      exigirTestnet();
+      if (pass !== PASSPHRASE_TESTNET) throw new LlaveDeDesarrolloNoPermitida();
       const tx = TransactionBuilder.fromXDR(xdrBase64, pass);
       tx.sign(par);
       return tx.toXDR();
@@ -75,13 +78,22 @@ function crearFirmante(par: Keypair, red: string): LlaveDeDesarrollo {
     async prepararCuenta(alAvanzar) {
       exigirTestnet();
       let fondeada = false;
-      const conLimite = <T>(p: Promise<T>, que: string) =>
-        Promise.race([
-          p,
-          new Promise<never>((_, no) =>
-            setTimeout(() => no(new Error(`Se agotó el tiempo al ${que}. Revisa tu conexión e intenta de nuevo.`)), LIMITE_MS),
-          ),
-        ]);
+      const conLimite = async <T>(p: Promise<T>, que: string): Promise<T> => {
+        let temporizador: ReturnType<typeof setTimeout> | undefined;
+        try {
+          return await Promise.race([
+            p,
+            new Promise<never>((_, no) => {
+              temporizador = setTimeout(
+                () => no(new Error(`Se agotó el tiempo al ${que}. Revisa tu conexión e intenta de nuevo.`)),
+                LIMITE_MS,
+              );
+            }),
+          ]);
+        } finally {
+          clearTimeout(temporizador);
+        }
+      };
       const cargar = () => conLimite(horizon.loadAccount(par.publicKey()), 'consultar tu cuenta de pruebas');
       const esNoEncontrada = (e: unknown) =>
         e instanceof NotFoundError || (e as { response?: { status?: number } })?.response?.status === 404;

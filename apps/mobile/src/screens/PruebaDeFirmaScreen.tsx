@@ -39,7 +39,16 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'preparando', paso: 'llave' });
   const [direccion, setDireccion] = useState<string | null>(null);
   const llave = useRef<LlaveDeDesarrollo | null>(null);
+  const promesaLlave = useRef<Promise<LlaveDeDesarrollo> | null>(null);
+  const preparando = useRef(false);
+  const firmando = useRef(false);
   const vivo = useRef(true);
+  // Las funciones del padre pueden cambiar en cada render: se leen siempre de aquí
+  // para que un re-render no vuelva a preparar la cuenta ni pise el estado.
+  const obtenerLlaveRef = useRef(obtenerLlave);
+  const firmarRef = useRef(firmar);
+  obtenerLlaveRef.current = obtenerLlave;
+  firmarRef.current = firmar;
 
   useEffect(() => {
     vivo.current = true;
@@ -49,9 +58,12 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
   }, []);
 
   const preparar = useCallback(async () => {
+    if (preparando.current) return;
+    preparando.current = true;
     setEstado({ tipo: 'preparando', paso: 'llave' });
     try {
-      llave.current ??= await obtenerLlave();
+      promesaLlave.current ??= obtenerLlaveRef.current();
+      llave.current ??= await promesaLlave.current;
       if (!vivo.current) return;
       setDireccion(llave.current.direccion());
       await llave.current.prepararCuenta((paso) => {
@@ -59,23 +71,28 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
       });
       if (vivo.current) setEstado({ tipo: 'lista' });
     } catch (e) {
+      if (llave.current === null) promesaLlave.current = null;
       if (vivo.current) {
         const detalle = e instanceof Error && /tiempo/i.test(e.message) ? e.message : MENSAJE_PREPARAR;
         setEstado({ tipo: 'error', mensaje: detalle, dondeFallo: 'preparar' });
       }
+    } finally {
+      preparando.current = false;
     }
-  }, [obtenerLlave]);
+  }, []);
 
+  // Solo al montar: un re-render del padre no debe volver a preparar la cuenta.
   useEffect(() => {
     void preparar();
   }, [preparar]);
 
   async function firmarPrueba() {
-    if (llave.current === null) return;
+    if (llave.current === null || firmando.current) return;
+    firmando.current = true;
     setEstado({ tipo: 'firmando' });
     const dispositivo = descripcionDelDispositivo();
     try {
-      const resultado = await firmar(llave.current);
+      const resultado = await firmarRef.current(llave.current);
       if (!vivo.current) return;
       const bitacora = lineaDeBitacora({ fecha: new Date(), dispositivo, resultado: 'ok', hash: resultado.hash });
       setEstado({ tipo: 'firmada', resultado, bitacora });
@@ -84,6 +101,8 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
       const mensaje = e instanceof Error ? e.message : 'Algo salió mal al firmar. Inténtalo de nuevo en un momento.';
       const bitacora = lineaDeBitacora({ fecha: new Date(), dispositivo, resultado: 'error' });
       setEstado({ tipo: 'error', mensaje, dondeFallo: 'firmar', bitacora });
+    } finally {
+      firmando.current = false;
     }
   }
 
@@ -92,7 +111,7 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
   return (
     <SafeAreaView edges={['top']} style={estilos.pantalla}>
       <ScrollView contentContainerStyle={estilos.contenido}>
-        <Pressable onPress={onVolver} accessibilityRole="button" style={estilos.volver}>
+        <Pressable onPress={onVolver} accessibilityRole="button" accessibilityLabel="Volver" style={estilos.volver}>
           <Text style={estilos.volverTexto}>‹ Volver</Text>
         </Pressable>
         <Text style={estilos.titulo} accessibilityRole="header">
@@ -142,8 +161,11 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
               </Text>
             </View>
             <Pressable
-              onPress={() => void Linking.openURL(`https://stellar.expert/explorer/testnet/tx/${estado.resultado.hash}`)}
+              onPress={() => {
+                Linking.openURL(`https://stellar.expert/explorer/testnet/tx/${estado.resultado.hash}`).catch(() => {});
+              }}
               accessibilityRole="button"
+              accessibilityLabel="Ver en Stellar Expert"
               style={[estilos.fila, estilos.filaConLinea]}
             >
               <Text style={estilos.enlace}>Ver en Stellar Expert</Text>
@@ -167,8 +189,11 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
               </Text>
             </View>
             <Pressable
-              onPress={() => void Share.share({ message: bitacora })}
+              onPress={() => {
+                Share.share({ message: bitacora }).catch(() => {});
+              }}
               accessibilityRole="button"
+              accessibilityLabel="Copiar o compartir"
               style={[estilos.fila, estilos.filaConLinea]}
             >
               <Text style={estilos.enlace}>Copiar o compartir</Text>
@@ -184,6 +209,12 @@ export function PruebaDeFirmaScreen({ obtenerLlave, firmar, onVolver }: Props) {
             style={({ pressed }) => [estilos.boton, pressed && estilos.botonPresionado]}
           >
             <Text style={estilos.botonTexto}>Firmar una prueba</Text>
+          </Pressable>
+        )}
+
+        {estado.tipo === 'error' && estado.dondeFallo === 'firmar' && (
+          <Pressable onPress={() => void preparar()} accessibilityRole="button" style={estilos.reintentar}>
+            <Text style={estilos.enlace}>Preparar de nuevo</Text>
           </Pressable>
         )}
 

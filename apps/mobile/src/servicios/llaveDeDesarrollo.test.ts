@@ -1,20 +1,21 @@
-import { Keypair } from '@stellar/stellar-sdk';
+import { Account, Keypair, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
+import { PASSPHRASE_TESTNET } from './red';
 import { llaveDeDesarrollo, LlaveDeDesarrolloNoPermitida, olvidarLlaveDeDesarrollo, CLAVE_LLAVE } from './llaveDeDesarrollo';
 
-const almacen = new Map<string, string>();
+const mockAlmacen = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async (k: string) => almacen.get(k) ?? null),
-  setItemAsync: jest.fn(async (k: string, v: string) => void almacen.set(k, v)),
-  deleteItemAsync: jest.fn(async (k: string) => void almacen.delete(k)),
+  getItemAsync: jest.fn(async (k: string) => mockAlmacen.get(k) ?? null),
+  setItemAsync: jest.fn(async (k: string, v: string) => void mockAlmacen.set(k, v)),
+  deleteItemAsync: jest.fn(async (k: string) => void mockAlmacen.delete(k)),
 }));
 
-beforeEach(() => almacen.clear());
+beforeEach(() => mockAlmacen.clear());
 
 describe('llave de desarrollo', () => {
   it('la crea una vez y después recupera la misma', async () => {
     const a = await llaveDeDesarrollo();
     expect(a.direccion()).toMatch(/^G[A-Z2-7]{55}$/);
-    expect(almacen.has(CLAVE_LLAVE)).toBe(true);
+    expect(mockAlmacen.has(CLAVE_LLAVE)).toBe(true);
     const b = await llaveDeDesarrollo();
     expect(b.direccion()).toBe(a.direccion());
   });
@@ -27,17 +28,17 @@ describe('llave de desarrollo', () => {
 
   it('en memoria no toca el almacén', async () => {
     await llaveDeDesarrollo({ memoria: true });
-    expect(almacen.size).toBe(0);
+    expect(mockAlmacen.size).toBe(0);
   });
 
   it('falla fuera de testnet', async () => {
     await expect(llaveDeDesarrollo({ red: 'mainnet' })).rejects.toBeInstanceOf(LlaveDeDesarrolloNoPermitida);
-    expect(almacen.size).toBe(0);
+    expect(mockAlmacen.size).toBe(0);
   });
 
   it('falla fuera de desarrollo (__DEV__ falso)', async () => {
     await expect(llaveDeDesarrollo({ esDesarrollo: false })).rejects.toBeInstanceOf(LlaveDeDesarrolloNoPermitida);
-    expect(almacen.size).toBe(0);
+    expect(mockAlmacen.size).toBe(0);
   });
 
   it('firmarMensaje produce una firma que Keypair.verify acepta', async () => {
@@ -48,5 +49,27 @@ describe('llave de desarrollo', () => {
     const par = Keypair.fromPublicKey(k.direccion());
     expect(par.verify(new TextEncoder().encode(texto) as never, bytes as never)).toBe(true);
     expect(par.verify(new TextEncoder().encode('otro') as never, bytes as never)).toBe(false);
+  });
+
+  describe('firmarTransaccion', () => {
+    const construir = (pass: string) =>
+      new TransactionBuilder(new Account(Keypair.random().publicKey(), '1'), { fee: '100', networkPassphrase: pass })
+        .addOperation(Operation.bumpSequence({ bumpTo: '10' }))
+        .setTimeout(60)
+        .build()
+        .toXDR();
+
+    it('rechaza la red pública', async () => {
+      const k = await llaveDeDesarrollo({ memoria: true });
+      const pass = 'Public Global Stellar Network ; September 2015';
+      await expect(k.firmarTransaccion(construir(pass), pass)).rejects.toBeInstanceOf(LlaveDeDesarrolloNoPermitida);
+    });
+
+    it('firma en testnet con una sola firma', async () => {
+      const k = await llaveDeDesarrollo({ memoria: true });
+      const firmada = await k.firmarTransaccion(construir(PASSPHRASE_TESTNET), PASSPHRASE_TESTNET);
+      const tx = TransactionBuilder.fromXDR(firmada, PASSPHRASE_TESTNET);
+      expect(tx.signatures).toHaveLength(1);
+    });
   });
 });

@@ -45,7 +45,4 @@ export function crearLlave(esDesarrollo: boolean = __DEV__): Llave {
   return esDesarrollo ? simulada : sinPasskeys;
 }
 
-// La llave de desarrollo (testnet) vive en su propio archivo; se reexporta aquí
-// para que quien trate con llaves la encuentre en un solo lugar.
-export { llaveDeDesarrollo, olvidarLlaveDeDesarrollo, LlaveDeDesarrolloNoPermitida } from './llaveDeDesarrollo';
-export type { LlaveDeDesarrollo } from './llaveDeDesarrollo';
+// La llave de desarrollo vive en llaveDeDesarrollo.ts y solo se carga desde src/dev/ en __DEV__.
