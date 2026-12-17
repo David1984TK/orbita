@@ -22,15 +22,15 @@ Este documento cubre el sprint, que toca las Etapas 0, 1 y 3.
    Mientras se trabaja en local, el código para entrar sale en la consola del
    servidor, como ya pasa hoy.
 
-## Para continuar (estado al 2026-12-17)
+## Para continuar (estado al 2026-12-17, tarde)
 
 Sección para quien retome el trabajo en otra sesión. Antes de afirmar algo,
 revisa `git log` por si cambió.
 
-**Dónde va.** Partes 1 y 2 terminadas, en la rama `roadmap-sow` (subida a
-origin, sin PR: `main` exige PR y lo abre David cuando lo pida). En la Parte 5,
-Blend está hecho y Etherfuse espera el sandbox. En la Parte 6 falta solo el
-`Firmante`. Lo siguiente es la **Parte 3**, que depende de decisiones de David
+**Dónde va.** Partes 1 y 2 terminadas y en `main` (PR #34 y #36). En la Parte 5,
+Blend está hecho y Etherfuse espera el sandbox. En la Parte 6 el `Firmante` móvil
+está revisado y probado contra testnet (PR #35); falta que David lo pruebe en su
+Android. Lo siguiente es la **Parte 3**, que depende de decisiones de David
 (ver "Qué falta" abajo).
 
 **Cómo trabaja el equipo.** Subagentes Sonnet escriben el código, cada uno en
@@ -89,9 +89,9 @@ lugar. Así se hizo el ciclo #7.
    verificación en dos pasos.
 2. **Parte 3 · Sitio de pruebas:** publicar web y servidor en ese dominio, el
    `Enviador` de Gmail, la CSP de arriba y acceso solo para el equipo.
-3. **Parte 6 · Firmante en la app móvil**, con la llave de desarrollo. Está a
-   medias en la rama `firmante-movil-wip` (ver Parte 6). Puede ir en paralelo a
-   la Parte 3; la prueba final necesita un iPhone y un Android.
+3. **Parte 6 · Firmante en la app móvil**: hecho y probado contra testnet
+   (ver Parte 6). Falta la prueba en teléfono: primero Android (David, con
+   Expo Go), después iPhone.
 4. **Parte 4 · Las 30 firmas del SOW** (20 Android, 10 iPhone) con bitácora.
    Necesita a los dos desarrolladores y el sitio de la Parte 3.
 5. **Parte 5 · Etherfuse**, cuando David consiga el acceso al sandbox.
@@ -193,17 +193,23 @@ Entregable 3.
 - Invitar con el menú de compartir del teléfono ("Compartir invitación"): la
   persona elige WhatsApp, correo o lo que use, y a Órbita no le cuesta nada.
   **Hechas** la entrada por correo y "Compartir invitación" (commit 6f75b81).
-  **En curso, sin terminar:** el `Firmante` con la llave de desarrollo está a
-  medias en la rama local `firmante-movil-wip` (commit b71dac2, sin revisar ni
-  probar): `src/servicios/firmante.ts`, `llaveDeDesarrollo.ts` (expo-secure-store),
-  `red.ts`, `pruebaDeFirma.ts` (firma `transfer(yo, yo, 0)` en el token PESOS),
-  `bitacora.ts` y la pantalla `PruebaDeFirmaScreen` (solo en desarrollo), que
-  arma la línea de bitácora para las 30 firmas de la Parte 4. Falta: typecheck y
-  pruebas, revisión, la integración real contra testnet
-  (`ORBITA_TESTNET=1 npx jest src/servicios/integracion.test.ts`), comprobar que
-  `npx expo export` empaqueta para iOS y Android, y probarlo en un teléfono. En la
-  Mac de David no hay Xcode completo ni SDK de Android: la prueba en teléfono va
-  con Expo Go o la hace el desarrollador de iPhone.
+  **Hecho el `Firmante` con la llave de desarrollo** (PR #35):
+  `src/servicios/firmante.ts`, `llaveDeDesarrollo.ts` (expo-secure-store; solo
+  testnet y `__DEV__`, y solo firma con la passphrase de testnet), `red.ts`,
+  `pruebaDeFirma.ts` (firma `transfer(yo, yo, 0)` en el token PESOS, con límite
+  de tiempo por llamada y reintentos), `bitacora.ts` y la pantalla
+  `PruebaDeFirmaScreen` (Perfil → "Prueba de firma", solo en desarrollo), que arma
+  la línea de bitácora para las 30 firmas de la Parte 4. Pasan las pruebas, los
+  tipos, la integración real contra testnet
+  (`ORBITA_TESTNET=1 npx jest src/servicios/integracion.test.ts`) y
+  `npx expo export --platform android`. El paquete de producción no lleva el SDK
+  de Stellar ni la llave. Para Expo Go se usa `expo-crypto` (no
+  `react-native-get-random-values`, que Expo Go no trae).
+  **Falta:** probarlo en un Android (David, con Expo Go y `npx expo start`) y
+  después en un iPhone. Detalles menores abiertos: si el envío agota su tiempo
+  pero la red ya lo aceptó, el reintento puede mostrar un error aunque la firma
+  entró (es una transferencia de 0, sin daño); el polyfill de `expo-crypto` no
+  tiene prueba propia.
 
 **Terminada cuando** la app móvil firma una llamada al contrato de testnet en
 Android y en iPhone.
