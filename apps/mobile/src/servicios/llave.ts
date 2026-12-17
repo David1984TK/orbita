@@ -44,3 +44,5 @@ const sinPasskeys: Llave = {
 export function crearLlave(esDesarrollo: boolean = __DEV__): Llave {
   return esDesarrollo ? simulada : sinPasskeys;
 }
+
+// La llave de desarrollo vive en llaveDeDesarrollo.ts y solo se carga desde src/dev/ en __DEV__.

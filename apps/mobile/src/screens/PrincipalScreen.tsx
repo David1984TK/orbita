@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarraPestanas } from '../components/BarraPestanas';
@@ -46,6 +47,8 @@ type Props = {
    * servidor no los entregue ya con la espera.
    */
   retiroCongeladoHasta?: string;
+  /** Solo en desarrollo: la pantalla de prueba de firma, que se abre desde Perfil. */
+  pantallaDePrueba?: (onVolver: () => void) => ReactElement;
 };
 
 /**
@@ -78,6 +81,7 @@ export function PrincipalScreen({
   recuperacion,
   compartir,
   retiroCongeladoHasta,
+  pantallaDePrueba,
 }: Props) {
   const [pestana, setPestana] = useState<Pestana>('circulo');
   const [vista, setVista] = useState<Vista>('inicio');
@@ -408,7 +412,7 @@ export function PrincipalScreen({
           />
         )}
 
-        {pestana === 'perfil' && <PerfilScreen historiales={historiales} />}
+        {pestana === 'perfil' && <PerfilScreen historiales={historiales} pantallaDePrueba={pantallaDePrueba} />}
       </ConMargenInferior>
 
       {!enPasoAparte && <BarraPestanas activa={pestana} onCambiar={cambiarPestana} />}

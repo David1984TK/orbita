@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PantallaProvisional } from '../components/PantallaProvisional';
@@ -9,6 +10,8 @@ import { HistorialScreen } from './HistorialScreen';
 
 type Props = {
   historiales: Historiales;
+  /** Solo en desarrollo: la pantalla de prueba de firma. Sin ella no hay acceso. */
+  pantallaDePrueba?: (onVolver: () => void) => ReactElement;
 };
 
 type Carga =
@@ -22,9 +25,10 @@ const MENSAJE_ERROR = 'No pudimos cargar tu historial. Revisa tu conexión e int
  * La pestaña "Perfil": mi historial. Lo pide al abrirse, con su propio estado de
  * carga y de error. "Compartir mi historial" es un marcador de lugar.
  */
-export function PerfilScreen({ historiales }: Props) {
+export function PerfilScreen({ historiales, pantallaDePrueba }: Props) {
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
   const [compartiendo, setCompartiendo] = useState(false);
+  const [probandoFirma, setProbandoFirma] = useState(false);
 
   const cargar = useCallback(() => {
     let cancelado = false;
@@ -47,6 +51,10 @@ export function PerfilScreen({ historiales }: Props) {
   }, [historiales]);
 
   useEffect(() => cargar(), [cargar]);
+
+  if (probandoFirma && pantallaDePrueba !== undefined) {
+    return pantallaDePrueba(() => setProbandoFirma(false));
+  }
 
   if (compartiendo) {
     return (
@@ -79,7 +87,13 @@ export function PerfilScreen({ historiales }: Props) {
     );
   }
 
-  return <HistorialScreen historial={carga.historial} onCompartir={() => setCompartiendo(true)} />;
+  return (
+    <HistorialScreen
+      historial={carga.historial}
+      onCompartir={() => setCompartiendo(true)}
+      onPruebaDeFirma={pantallaDePrueba !== undefined ? () => setProbandoFirma(true) : undefined}
+    />
+  );
 }
 
 const estilos = StyleSheet.create({
