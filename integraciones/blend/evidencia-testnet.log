@@ -1,0 +1,11 @@
+Blend testnet - 2026-12-17T00:16:30.040Z
+Cuenta: GD7BDCHYKLF6MZSTBCZYREMFDUZJ7G2CRUO4472O5D65ADALRFRV52YP
+Pool: CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF (TestnetV2)
+Activo: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC (XLM nativo de testnet)
+Posición inicial: {"depositado":"20.0000764","colateral":"0","prestado":"0"}
+Depósito de 10 XLM: 63c0b94d71f345d94b40cd3414439d33aca65c4dec9990c7868e8ab765295f28
+  https://stellar.expert/explorer/testnet/tx/63c0b94d71f345d94b40cd3414439d33aca65c4dec9990c7868e8ab765295f28
+Posición tras depósito: {"depositado":"30.0000848","colateral":"0","prestado":"0"}
+Retiro total: 928ee4f7832f47399d692d8603cb9be36ad5be17f795210493df96da06ef3537
+  https://stellar.expert/explorer/testnet/tx/928ee4f7832f47399d692d8603cb9be36ad5be17f795210493df96da06ef3537
+Posición tras retiro: {"depositado":"0.0000093","colateral":"0","prestado":"0"}

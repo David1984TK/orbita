@@ -21,33 +21,33 @@ type Props = {
 };
 
 type Paso =
-  | { nombre: 'telefono' }
-  | { nombre: 'codigo'; telefono: string }
-  | { nombre: 'selfie'; telefono: string }
-  | { nombre: 'grupo'; telefono: string }
-  | { nombre: 'llave'; telefono: string }
+  | { nombre: 'correo' }
+  | { nombre: 'codigo'; correo: string }
+  | { nombre: 'selfie'; correo: string }
+  | { nombre: 'grupo'; correo: string }
+  | { nombre: 'llave'; correo: string }
   | { nombre: 'recuperado'; resumen: ResumenDeRecuperacion };
 
 /**
  * "Perdí mi teléfono": las pantallas de la recuperación, una tras otra. Reutiliza
- * el código de WhatsApp y la creación de la llave de la entrada.
+ * el código por correo y la creación de la llave de la entrada.
  *
- *   teléfono → código → selfie → el grupo confirma → llave nueva → recuperado
+ *   correo → código → selfie → el grupo confirma → llave nueva → recuperado
  */
 export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, onTerminar }: Props) {
-  const [paso, setPaso] = useState<Paso>({ nombre: 'telefono' });
+  const [paso, setPaso] = useState<Paso>({ nombre: 'correo' });
 
   // En Android el botón de atrás deshace los dos primeros pasos. Más adelante la
   // persona ya confirmó cosas y no se puede volver atrás.
   useEffect(() => {
-    if (paso.nombre !== 'telefono' && paso.nombre !== 'codigo') {
+    if (paso.nombre !== 'correo' && paso.nombre !== 'codigo') {
       return undefined;
     }
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (paso.nombre === 'telefono') {
+      if (paso.nombre === 'correo') {
         onCancelar();
       } else {
-        setPaso({ nombre: 'telefono' });
+        setPaso({ nombre: 'correo' });
       }
       return true;
     });
@@ -55,15 +55,14 @@ export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, o
   }, [paso.nombre, onCancelar]);
 
   switch (paso.nombre) {
-    case 'telefono':
+    case 'correo':
       return (
         <RecuperarScreen
           onCancelar={onCancelar}
-          onContinuar={(telefono) => {
-            // Pendiente: avisar si el envío falla. La persona puede pedir otro
-            // código desde la pantalla siguiente.
-            verificacion.enviarCodigo(telefono).catch(() => {});
-            setPaso({ nombre: 'codigo', telefono });
+          onContinuar={async (correo) => {
+            // Si el envío falla, lanza y la pantalla muestra el error sin avanzar.
+            await verificacion.enviarCodigo(correo);
+            setPaso({ nombre: 'codigo', correo });
           }}
         />
       );
@@ -71,18 +70,16 @@ export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, o
     case 'codigo':
       return (
         <CodigoScreen
-          telefono={paso.telefono}
+          correo={paso.correo}
           onVerificar={async (codigo) => {
-            const correcto = await verificacion.verificarCodigo(paso.telefono, codigo);
+            const correcto = await verificacion.verificarCodigo(paso.correo, codigo);
             if (correcto) {
-              setPaso({ nombre: 'selfie', telefono: paso.telefono });
+              setPaso({ nombre: 'selfie', correo: paso.correo });
             }
             return correcto;
           }}
-          onReenviar={() => {
-            verificacion.enviarCodigo(paso.telefono).catch(() => {});
-          }}
-          onCambiarNumero={() => setPaso({ nombre: 'telefono' })}
+          onReenviar={() => verificacion.enviarCodigo(paso.correo)}
+          onCambiarCorreo={() => setPaso({ nombre: 'correo' })}
         />
       );
 
@@ -92,7 +89,7 @@ export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, o
           onEmpezar={async () => {
             const resultado = await recuperacion.verificarSelfie();
             if (resultado.ok) {
-              setPaso({ nombre: 'grupo', telefono: paso.telefono });
+              setPaso({ nombre: 'grupo', correo: paso.correo });
             }
             return resultado;
           }}
@@ -104,7 +101,7 @@ export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, o
         <GrupoConfirmaScreen
           obtener={() => recuperacion.obtenerConfirmaciones()}
           onAvisar={() => recuperacion.avisarAlGrupo()}
-          onConfirmado={() => setPaso({ nombre: 'llave', telefono: paso.telefono })}
+          onConfirmado={() => setPaso({ nombre: 'llave', correo: paso.correo })}
         />
       );
 
@@ -112,7 +109,7 @@ export function RecuperarFlow({ verificacion, llave, recuperacion, onCancelar, o
       return (
         <LlaveScreen
           onCrear={async () => {
-            const resultado = await llave.crearLlave(paso.telefono);
+            const resultado = await llave.crearLlave(paso.correo);
             if (resultado.ok) {
               const resumen = await recuperacion.completar();
               setPaso({ nombre: 'recuperado', resumen });

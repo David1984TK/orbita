@@ -7,11 +7,46 @@ import { crearApp } from '../app';
 import { enMemoria } from '../auth/enviador';
 import { abrirBase, migrarPostgres } from '../base/conexion';
 import { leerConfig } from '../config';
+import type { Cadena, CirculoEnRed, Grifo } from '../red/tipos';
+import { EnvioIncierto, SinLineaDeConfianza } from '../red/tipos';
 import type { Contexto } from '../contexto';
 
 export const ORIGEN = 'http://127.0.0.1:5174';
 
-export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviador'>> = {}) {
+/** Cadena simulada: los círculos que existen "en el contrato" se ponen a mano. */
+export function cadenaSimulada() {
+  const circulos = new Map<number, CirculoEnRed>();
+  const estado = { falla: false, consultas: 0 };
+  const cadena: Cadena = {
+    async leerCirculo(id) {
+      estado.consultas += 1;
+      if (estado.falla) throw new Error('RPC caído');
+      return circulos.get(id) ?? null;
+    },
+  };
+  return { cadena, circulos, estado };
+}
+
+/** Grifo simulado: guarda lo que se habría mandado. */
+export function grifoSimulado() {
+  const enviados: { direccion: string; pesos: number }[] = [];
+  // `incierto`: la transacción sale pero no se alcanza a confirmar.
+  const estado = { sinLinea: false, falla: false, incierto: false };
+  const grifo: Grifo = {
+    async enviarPesos(direccion, pesos) {
+      if (estado.sinLinea) throw new SinLineaDeConfianza();
+      if (estado.falla) throw new Error('RPC caído');
+      enviados.push({ direccion, pesos });
+      if (estado.incierto) throw new EnvioIncierto(`incierto${enviados.length}`);
+      return { hash: `hash${enviados.length}` };
+    },
+  };
+  return { grifo, enviados, estado };
+}
+
+type Sobrescribible = { enviador: Contexto['enviador']; grifo: Contexto['grifo']; config: Partial<Contexto['config']> };
+
+export async function crearEntorno(sobrescribir: Partial<Sobrescribible> = {}) {
   // Por omisión las pruebas corren en PGlite. Con URL_POSTGRES_DE_PRUEBA corren
   // contra un Postgres de verdad (por ejemplo uno de Docker), que es lo que
   // demuestra que los bloqueos entre transacciones funcionan.
@@ -20,15 +55,20 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
   const conexion = await abrirBase({ url: urlReal });
   if (urlReal) {
     await conexion.db.execute(
-      sql`truncate table eventos, consentimientos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
+      sql`truncate table retos_de_direccion, entregas_de_prueba, eventos, consentimientos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
     );
   }
   const enviador = enMemoria();
   let ahora = new Date('2026-12-10T12:00:00Z');
+  const simCadena = cadenaSimulada();
+  const simGrifo = grifoSimulado();
   const ctx: Contexto = {
     db: conexion.db,
-    config: leerConfig({ ENTORNO: 'prueba' } as NodeJS.ProcessEnv),
+    config: { ...leerConfig({ ENTORNO: 'prueba' } as NodeJS.ProcessEnv), ...sobrescribir.config },
     enviador: sobrescribir.enviador ?? enviador,
+    cadena: simCadena.cadena,
+    // `grifo: null` en sobrescribir lo apaga; sin nada, se usa el simulado.
+    grifo: sobrescribir.grifo === undefined ? simGrifo.grifo : sobrescribir.grifo,
     ahora: () => ahora,
   };
   const app = crearApp(ctx);
@@ -81,6 +121,8 @@ export async function crearEntorno(sobrescribir: Partial<Pick<Contexto, 'enviado
     app,
     db: conexion.db,
     enviador,
+    cadena: simCadena,
+    grifo: simGrifo,
     llamar,
     iniciarSesion,
     avanzar(ms: number) {

@@ -84,3 +84,13 @@ fn quien_no_esta_autorizado_no_escribe() {
         Err(Ok(Error::NoAutorizado.into()))
     );
 }
+
+#[test]
+fn el_administrador_autoriza_una_sola_vez() {
+    let (env, cliente, _) = preparar();
+    let otro = Address::generate(&env);
+    assert_eq!(
+        cliente.try_autorizar_escritor(&otro),
+        Err(Ok(Error::YaAutorizado.into()))
+    );
+}

@@ -52,6 +52,8 @@ function resumenDe(fila: Fila, entraron: number, cuentaId: string): ResumenDeCir
     estado: estadoDe(fila),
     soyOrganizador: fila.creadorId === cuentaId,
     creadoEn: fila.creadoEn.toISOString(),
+    circuloEnRed: fila.circuloEnRed,
+    red: fila.red === 'testnet' ? 'testnet' : null,
   };
 }
 
@@ -132,7 +134,7 @@ export async function detalleDeCirculo(
   if (!fila) return null;
 
   const gente = await ctx.db
-    .select({ id: cuentas.id, nombre: cuentas.nombre, unidoEn: integrantes.unidoEn })
+    .select({ id: cuentas.id, nombre: cuentas.nombre, direccion: cuentas.direccionStellar, unidoEn: integrantes.unidoEn })
     .from(integrantes)
     .innerJoin(cuentas, eq(cuentas.id, integrantes.cuentaId))
     .where(eq(integrantes.circuloId, circuloId))
@@ -145,6 +147,7 @@ export async function detalleDeCirculo(
     esYo: g.id === cuentaId,
     esOrganizador: g.id === fila.creadorId,
     unidoEn: g.unidoEn.toISOString(),
+    direccion: g.direccion,
   }));
   return {
     ...resumenDe(fila, gente.length, cuentaId),

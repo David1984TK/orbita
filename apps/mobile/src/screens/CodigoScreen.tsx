@@ -13,25 +13,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   esCodigoCompleto,
   formatearCuentaAtras,
-  formatearTelefono,
   LARGO_CODIGO,
   normalizarCodigo,
 } from '../domain';
 import { colors } from '../theme';
 
 type Props = {
-  /** Los 10 dígitos del teléfono al que se mandó el código. */
-  telefono: string;
+  /** El correo al que se mandó el código. */
+  correo: string;
   /**
    * Comprueba el código con el servidor. Devuelve `true` si es correcto y
    * `false` si no lo es. Si no se pudo preguntar (sin internet, servidor caído)
    * debe lanzar un error: eso no es lo mismo que un código equivocado.
    */
   onVerificar: (codigo: string) => Promise<boolean>;
-  /** Pide que se mande otro código al mismo teléfono. */
-  onReenviar: () => void;
-  /** Regresa a la pantalla del teléfono. */
-  onCambiarNumero: () => void;
+  /** Pide que se mande otro código al mismo correo. */
+  onReenviar: () => void | Promise<void>;
+  // Si lanza un error, la pantalla lo muestra y deja reintentar.
+  /** Regresa a la pantalla del correo. */
+  onCambiarCorreo: () => void;
   /** Segundos de espera antes de poder pedir otro código. */
   segundosParaReenviar?: number;
 };
@@ -39,11 +39,13 @@ type Props = {
 const ESPERA_PARA_REENVIAR = 60;
 
 const MENSAJE_INCORRECTO = 'Ese código no es correcto. Revísalo e inténtalo de nuevo.';
+const MENSAJE_ERROR_REENVIO =
+  'No pudimos mandar otro código. Revisa tu conexión e inténtalo de nuevo.';
 const MENSAJE_SIN_CONEXION =
   'No pudimos verificar el código. Revisa tu conexión e inténtalo de nuevo.';
 
 /**
- * Segunda pantalla de entrada: el código de 6 dígitos que llega por WhatsApp.
+ * Segunda pantalla de entrada: el código de 6 dígitos que llega por correo.
  *
  * Un solo campo de texto captura los dígitos y las seis casillas solo los
  * muestran. Así funciona pegar el código completo y el autorrelleno del
@@ -51,15 +53,16 @@ const MENSAJE_SIN_CONEXION =
  * una casilla es tocar el campo.
  */
 export function CodigoScreen({
-  telefono,
+  correo,
   onVerificar,
   onReenviar,
-  onCambiarNumero,
+  onCambiarCorreo,
   segundosParaReenviar = ESPERA_PARA_REENVIAR,
 }: Props) {
   const [codigo, setCodigo] = useState('');
   const [enfocado, setEnfocado] = useState(true);
   const [verificando, setVerificando] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [venceEn, setVenceEn] = useState(() => Date.now() + segundosParaReenviar * 1000);
   const [restantes, setRestantes] = useState(segundosParaReenviar);
@@ -82,7 +85,7 @@ export function CodigoScreen({
 
   const completo = esCodigoCompleto(codigo);
   const puedeContinuar = completo && !verificando;
-  const puedeReenviar = restantes === 0;
+  const puedeReenviar = restantes === 0 && !reenviando;
 
   function cambiarCodigo(texto: string) {
     setCodigo(normalizarCodigo(texto));
@@ -109,14 +112,22 @@ export function CodigoScreen({
     }
   }
 
-  function reenviar() {
+  async function reenviar() {
     if (!puedeReenviar) {
       return;
     }
-    onReenviar();
-    setCodigo('');
+    setReenviando(true);
     setError(null);
-    setVenceEn(Date.now() + segundosParaReenviar * 1000);
+    try {
+      await onReenviar();
+      setCodigo('');
+      setVenceEn(Date.now() + segundosParaReenviar * 1000);
+    } catch {
+      // La cuenta atrás no vuelve a empezar: el enlace sigue para reintentar.
+      setError(MENSAJE_ERROR_REENVIO);
+    } finally {
+      setReenviando(false);
+    }
   }
 
   // Casilla con el borde azul: la siguiente por llenar, o la última si ya están
@@ -139,7 +150,7 @@ export function CodigoScreen({
               Tu código
             </Text>
             <Text style={estilos.subtitulo}>
-              Te lo mandamos por WhatsApp al {formatearTelefono(telefono)}
+              Te lo mandamos al correo {correo}
             </Text>
           </View>
 
@@ -183,16 +194,18 @@ export function CodigoScreen({
           )}
 
           <Text style={estilos.ayuda}>
-            {puedeReenviar ? (
-              <Text style={estilos.enlace} accessibilityRole="button" onPress={reenviar}>
+            {reenviando ? (
+              'Enviando…'
+            ) : puedeReenviar ? (
+              <Text style={estilos.enlace} accessibilityRole="button" onPress={() => void reenviar()}>
                 Reenviar código
               </Text>
             ) : (
               `Reenviar en ${formatearCuentaAtras(restantes)}`
             )}
             {' · '}
-            <Text style={estilos.enlace} accessibilityRole="button" onPress={onCambiarNumero}>
-              Cambiar número
+            <Text style={estilos.enlace} accessibilityRole="button" onPress={onCambiarCorreo}>
+              Cambiar correo
             </Text>
           </Text>
         </ScrollView>

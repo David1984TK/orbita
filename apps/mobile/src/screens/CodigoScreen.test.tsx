@@ -15,17 +15,17 @@ type Opciones = {
 async function abrirPantalla({ onVerificar, segundosParaReenviar }: Opciones = {}) {
   const verificar = jest.fn(onVerificar ?? (async () => true));
   const onReenviar = jest.fn();
-  const onCambiarNumero = jest.fn();
+  const onCambiarCorreo = jest.fn();
   await render(
     <CodigoScreen
-      telefono="5512345678"
+      correo="ana@ejemplo.com"
       onVerificar={verificar}
       onReenviar={onReenviar}
-      onCambiarNumero={onCambiarNumero}
+      onCambiarCorreo={onCambiarCorreo}
       segundosParaReenviar={segundosParaReenviar}
     />,
   );
-  return { verificar, onReenviar, onCambiarNumero };
+  return { verificar, onReenviar, onCambiarCorreo };
 }
 
 const campo = () => screen.getByLabelText(ETIQUETA_CAMPO);
@@ -36,10 +36,10 @@ async function escribir(texto: string) {
 }
 
 describe('CodigoScreen', () => {
-  it('dice a qué teléfono se mandó el código y arranca vacío', async () => {
+  it('dice a qué correo se mandó el código y arranca vacío', async () => {
     await abrirPantalla();
 
-    expect(screen.getByText('Te lo mandamos por WhatsApp al 55 1234 5678')).toBeTruthy();
+    expect(screen.getByText('Te lo mandamos al correo ana@ejemplo.com')).toBeTruthy();
     expect(campo().props.value).toBe('');
     expect(botonContinuar().props.accessibilityState.disabled).toBe(true);
   });
@@ -146,12 +146,12 @@ describe('CodigoScreen', () => {
     expect(screen.getByText('Continuar')).toBeTruthy();
   });
 
-  it('"Cambiar número" regresa a la pantalla del teléfono', async () => {
-    const { onCambiarNumero } = await abrirPantalla();
+  it('"Cambiar correo" regresa a la pantalla del correo', async () => {
+    const { onCambiarCorreo } = await abrirPantalla();
 
-    await fireEvent.press(screen.getByText('Cambiar número'));
+    await fireEvent.press(screen.getByText('Cambiar correo'));
 
-    expect(onCambiarNumero).toHaveBeenCalledTimes(1);
+    expect(onCambiarCorreo).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -159,7 +159,11 @@ describe('CodigoScreen: reenvío', () => {
   beforeEach(() => {
     jest.useFakeTimers();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // Sin temporizadores pendientes ni promesas sueltas para la prueba siguiente.
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
     jest.useRealTimers();
   });
 
@@ -198,5 +202,38 @@ describe('CodigoScreen: reenvío', () => {
     await fireEvent.press(screen.getByText('Reenviar código'));
 
     expect(campo().props.value).toBe('');
+  });
+
+  it('si el reenvío falla muestra el error y deja reintentar', async () => {
+    const { onReenviar } = await abrirPantalla({ segundosParaReenviar: 30 });
+    onReenviar.mockRejectedValueOnce(new Error('límite diario')).mockResolvedValue(undefined);
+    await avanzar(30);
+
+    await fireEvent.press(screen.getByText('Reenviar código'));
+
+    expect(await screen.findByText(/No pudimos mandar otro código/)).toBeTruthy();
+    expect(screen.queryByText(/Reenviar en/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('Reenviar código'));
+    expect(onReenviar).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/No pudimos mandar otro código/)).toBeNull();
+    expect(screen.getByText(/Reenviar en 0:30/)).toBeTruthy();
+  });
+
+  it('mientras reenvía muestra "Enviando…" y al terminar vuelve a contar', async () => {
+    let terminar: () => void = () => {};
+    const { onReenviar } = await abrirPantalla({ segundosParaReenviar: 30 });
+    onReenviar.mockImplementation(() => new Promise<void>((r) => { terminar = r; }));
+    await avanzar(30);
+
+    await fireEvent.press(screen.getByText('Reenviar código'));
+
+    expect(screen.getByText(/Enviando…/)).toBeTruthy();
+    expect(screen.queryByText('Reenviar código')).toBeNull();
+
+    await act(async () => {
+      terminar();
+    });
+    expect(screen.getByText(/Reenviar en 0:30/)).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { LoginScreen } from './LoginScreen';
 
 // Los márgenes seguros dependen de la pantalla real del teléfono; en las
@@ -7,7 +7,7 @@ jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
 
-const ETIQUETA_CAMPO = 'Número de teléfono celular, 10 dígitos';
+const ETIQUETA_CAMPO = 'Correo electrónico';
 
 async function abrirPantalla() {
   const onContinuar = jest.fn();
@@ -29,69 +29,84 @@ describe('LoginScreen', () => {
     expect(boton.props.accessibilityState.disabled).toBe(true);
   });
 
-  it('muestra el número con el formato del diseño mientras se escribe', async () => {
-    const { campo } = await abrirPantalla();
-
-    await fireEvent.changeText(campo, '5512345');
-
-    expect(screen.getByLabelText(ETIQUETA_CAMPO).props.value).toBe('55 1234 5');
-  });
-
-  it('con el número incompleto el botón sigue desactivado', async () => {
+  it('con el correo incompleto el botón sigue desactivado', async () => {
     const { campo, boton, onContinuar } = await abrirPantalla();
 
-    await fireEvent.changeText(campo, '551234567'); // 9 dígitos
+    await fireEvent.changeText(campo, 'ana@ejemplo'); // sin punto en el dominio
     await fireEvent.press(boton);
 
     expect(onContinuar).not.toHaveBeenCalled();
   });
 
-  it('con los 10 dígitos entrega el número limpio', async () => {
+  it('con un correo válido entrega el correo limpio', async () => {
     const { campo, onContinuar } = await abrirPantalla();
 
-    await fireEvent.changeText(campo, '55 1234 5678');
+    await fireEvent.changeText(campo, '  Ana@Ejemplo.com ');
     const boton = screen.getByRole('button', { name: 'Continuar' });
     expect(boton.props.accessibilityState.disabled).toBe(false);
 
     await fireEvent.press(boton);
 
     expect(onContinuar).toHaveBeenCalledTimes(1);
-    expect(onContinuar).toHaveBeenCalledWith('5512345678');
+    expect(onContinuar).toHaveBeenCalledWith('ana@ejemplo.com');
   });
 
-  it('acepta un número pegado con la lada del país', async () => {
+  it('el botón del teclado también continúa cuando el correo es válido', async () => {
     const { campo, onContinuar } = await abrirPantalla();
 
-    await fireEvent.changeText(campo, '+52 55 1234 5678');
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
-
-    expect(onContinuar).toHaveBeenCalledWith('5512345678');
-  });
-
-  it('el botón del teclado también continúa cuando el número está completo', async () => {
-    const { campo, onContinuar } = await abrirPantalla();
-
-    await fireEvent.changeText(campo, '5512345678');
+    await fireEvent.changeText(campo, 'ana@ejemplo.com');
     await fireEvent(campo, 'submitEditing');
 
-    expect(onContinuar).toHaveBeenCalledWith('5512345678');
+    expect(onContinuar).toHaveBeenCalledWith('ana@ejemplo.com');
   });
 
-  it('el botón del teclado no hace nada con el número incompleto', async () => {
+  it('el botón del teclado no hace nada con el correo incompleto', async () => {
     const { campo, onContinuar } = await abrirPantalla();
 
-    await fireEvent.changeText(campo, '5512');
+    await fireEvent.changeText(campo, 'ana@');
     await fireEvent(campo, 'submitEditing');
 
     expect(onContinuar).not.toHaveBeenCalled();
   });
 
-  it('"Perdí mi teléfono" abre la recuperación del acceso, sin pedir el número', async () => {
+  it('"Perdí mi teléfono" abre la recuperación del acceso, sin pedir el correo', async () => {
     const { onContinuar, onRecuperar } = await abrirPantalla();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Perdí mi teléfono' }));
 
     expect(onRecuperar).toHaveBeenCalledTimes(1);
     expect(onContinuar).not.toHaveBeenCalled();
+  });
+
+  it('mientras se manda el código muestra "Enviando…" y no deja tocar otra vez', async () => {
+    let terminar: () => void = () => {};
+    const onContinuar = jest.fn(() => new Promise<void>((r) => { terminar = r; }));
+    await render(<LoginScreen onContinuar={onContinuar} onRecuperar={jest.fn()} />);
+
+    await fireEvent.changeText(screen.getByLabelText(ETIQUETA_CAMPO), 'ana@ejemplo.com');
+    // Sin await: el envío queda pendiente a propósito.
+    void fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+    const boton = await screen.findByRole('button', { name: 'Enviando…' });
+    expect(boton.props.accessibilityState.disabled).toBe(true);
+    void fireEvent.press(boton);
+    expect(onContinuar).toHaveBeenCalledTimes(1);
+
+    await act(async () => terminar());
+    expect(screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('si el envío falla muestra el error y deja reintentar', async () => {
+    const onContinuar = jest.fn().mockRejectedValueOnce(new Error('límite')).mockResolvedValue(undefined);
+    await render(<LoginScreen onContinuar={onContinuar} onRecuperar={jest.fn()} />);
+
+    await fireEvent.changeText(screen.getByLabelText(ETIQUETA_CAMPO), 'ana@ejemplo.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText(/No pudimos mandar el código/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(onContinuar).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByText(/No pudimos mandar el código/)).toBeNull());
   });
 });

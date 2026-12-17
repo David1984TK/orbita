@@ -40,6 +40,8 @@ pub enum Error {
     MontoInvalido = 2,
     TokenDistinto = 3,
     PosicionInvalida = 4,
+    /// Ya hay un contrato autorizado: la autorización se da una sola vez.
+    YaAutorizado = 5,
 }
 
 /// Lo que una persona tiene bloqueado en un círculo.
@@ -54,6 +56,8 @@ pub struct Deposito {
 #[derive(Clone)]
 enum Clave {
     Admin,
+    /// Se marca al autorizar al primer contrato. Después nadie más entra.
+    Sellado,
     Operador(Address),
     /// (contrato operador, id del círculo, integrante)
     Deposito(Address, u32, Address),
@@ -109,10 +113,15 @@ impl Garantia {
         env.storage().instance().set(&Clave::Admin, &admin);
     }
 
-    /// Autoriza a un contrato (el `circulo`) a operar garantías.
+    /// Autoriza a un contrato (el `circulo`) a operar garantías. Solo se puede una vez:
+    /// después ningún otro contrato puede entrar.
     pub fn autorizar_operador(env: Env, operador: Address) {
         let admin: Address = env.storage().instance().get(&Clave::Admin).unwrap();
         admin.require_auth();
+        if env.storage().instance().has(&Clave::Sellado) {
+            panic_with_error!(&env, Error::YaAutorizado);
+        }
+        env.storage().instance().set(&Clave::Sellado, &true);
         env.storage()
             .instance()
             .set(&Clave::Operador(operador), &true);

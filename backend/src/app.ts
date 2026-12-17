@@ -9,7 +9,7 @@ import { consumirCodigo, pedirCodigo } from './auth/codigos';
 import { SinProveedorDeCodigos } from './auth/enviador';
 import { abrirSesion, buscarSesion, cerrarSesion } from './auth/sesiones';
 import type { Contexto } from './contexto';
-import type { Cuenta, ErrorDeApi, RespuestaDeEntrar, RespuestaDeVerificar } from './contrato';
+import type { Cuenta, ErrorDeApi, RespuestaDeEntrar, RespuestaDeGrifo, RespuestaDeReto, RespuestaDeVerificar } from './contrato';
 import {
   actualizarPerfil,
   cuentaDeCorreoVerificado,
@@ -26,6 +26,7 @@ import {
   misCirculos,
   vistaDeInvitacion,
 } from './circulos/servicio';
+import { crearReto, grifoDisponible, pedirPesosDePrueba, registrarCirculoEnRed, registrarDireccion } from './red/servicio';
 
 type Entorno = { Variables: { cuenta: Cuenta | null; token: string | null } };
 type Contx = Context<Entorno>;
@@ -68,6 +69,9 @@ const esquemaDeCirculo = z
   })
   .strict();
 const esquemaDeId = z.uuid();
+const esquemaDeDireccion = z.object({ direccion: z.string().trim().max(100), firma: z.string().max(200) }).strict();
+// El id del contrato es un u32.
+const esquemaDeRed = z.object({ circuloEnRed: z.number().int().min(0).max(4_294_967_295) }).strict();
 const CODIGO_DE_CIRCULO = /^[a-z2-9]{10}$/;
 
 async function cuerpoJson(c: Contx): Promise<unknown> {
@@ -233,6 +237,45 @@ export function crearApp(ctx: Contexto) {
     return c.body(null, 204);
   });
 
+  // Prueba de propiedad de la dirección: se pide un reto, se firma con la llave
+  // y se manda junto con la dirección. Solo cuentas G por ahora.
+  app.get('/api/yo/direccion/reto', async (c) => {
+    const actual = c.get('cuenta');
+    if (!actual) return noAutenticado(c);
+    const { reto, expiraEn } = await crearReto(ctx, actual.id);
+    const respuesta: RespuestaDeReto = { reto, expiraEn: expiraEn.toISOString() };
+    return c.json(respuesta);
+  });
+
+  app.put('/api/yo/direccion', async (c) => {
+    const actual = c.get('cuenta');
+    if (!actual) return noAutenticado(c);
+    const cuerpo = esquemaDeDireccion.safeParse(await cuerpoJson(c));
+    if (!cuerpo.success) return peticionInvalida(c);
+    const resultado = await registrarDireccion(ctx, actual.id, cuerpo.data.direccion, cuerpo.data.firma);
+    switch (resultado) {
+      case 'invalida':
+        return peticionInvalida(c, 'Esa no es una dirección de Stellar válida.');
+      case 'es_contrato':
+        return c.json(
+          error('direccion_de_contrato', 'Por ahora solo se aceptan direcciones que empiezan con G. Las de contrato (C) llegarán después.'),
+          400,
+        );
+      case 'reto_invalido':
+        return c.json(error('reto_invalido', 'El reto venció o ya se usó. Pide uno nuevo y vuelve a firmar.'), 409);
+      case 'firma_invalida':
+        return c.json(error('firma_invalida', 'La firma no corresponde a esa dirección. Pide un reto nuevo y firma con tu llave.'), 400);
+      case 'en_uso':
+        return c.json(error('direccion_en_uso', 'Esa dirección ya está registrada en otra cuenta.'), 409);
+      case 'bloqueada':
+        return c.json(
+          error('direccion_bloqueada', 'Ya registraste un círculo en la red con tu dirección actual: no se puede cambiar.'),
+          409,
+        );
+    }
+    return c.json({ cuenta: await obtenerCuenta(ctx, actual.id) });
+  });
+
   // ---------- Círculos ----------
 
   app.get('/api/circulos', async (c) => {
@@ -281,6 +324,83 @@ export function crearApp(ctx: Contexto) {
       return c.json(error('ya_no_se_puede', 'Este círculo ya no se puede cancelar.'), 409);
     }
     return c.body(null, 204);
+  });
+
+  // El organizador registra el id de su círculo en el contrato, una sola vez.
+  app.post('/api/circulos/:id/red', async (c) => {
+    const cuenta = c.get('cuenta');
+    if (!cuenta) return noAutenticado(c);
+    const id = esquemaDeId.safeParse(c.req.param('id'));
+    if (!id.success) return noEncontrado(c);
+    const cuerpo = esquemaDeRed.safeParse(await cuerpoJson(c));
+    if (!cuerpo.success) return peticionInvalida(c, 'El id del círculo en la red debe ser un número entero.');
+
+    const r = await registrarCirculoEnRed(ctx, cuenta.id, id.data, cuerpo.data.circuloEnRed);
+    if (!r.ok) {
+      switch (r.motivo) {
+        case 'no_encontrado':
+          return noEncontrado(c);
+        case 'ya_registrado':
+          return c.json(error('ya_registrado', 'Este círculo ya tiene su id en la red.'), 409);
+        case 'cancelado':
+          return c.json(error('cancelado', 'Este círculo se canceló.'), 409);
+        case 'falta_direccion':
+          return c.json(error('falta_direccion', 'Antes registra tu dirección de Stellar.'), 409);
+        case 'id_en_uso':
+          return c.json(error('id_en_uso', 'Ese círculo de la red ya está ligado a otro círculo.'), 409);
+        case 'red_no_disponible':
+          return c.json(error('red_no_disponible', 'No pudimos consultar la red ahora. Intenta de nuevo.'), 502);
+        case 'no_existe_en_red':
+          return c.json(error('no_existe_en_red', 'No encontramos ese círculo en la red.'), 422);
+        case 'token_distinto':
+          return c.json(error('token_distinto', 'Ese círculo de la red no usa PESOS.'), 422);
+        case 'organizador_distinto':
+          return c.json(error('organizador_distinto', 'Ese círculo de la red lo creó otra dirección.'), 422);
+        case 'datos_distintos':
+          return c.json(error('datos_distintos', 'La cuota o el número de integrantes no coinciden con los de la red.'), 422);
+      }
+    }
+    return c.json({ circulo: await detalleDeCirculo(ctx, cuenta.id, id.data) });
+  });
+
+  // ---------- Pesos de prueba (solo testnet) ----------
+
+  app.post('/api/pruebas/pesos', async (c) => {
+    if (!grifoDisponible(ctx)) return noEncontrado(c);
+    const cuenta = c.get('cuenta');
+    if (!cuenta) return noAutenticado(c);
+    const r = await pedirPesosDePrueba(ctx, cuenta.id);
+    if (!r.ok) {
+      switch (r.motivo) {
+        case 'falta_direccion':
+          return c.json(error('falta_direccion', 'Antes registra tu dirección de Stellar.'), 409);
+        case 'sin_linea':
+          return c.json(
+            error('sin_linea_de_confianza', 'Tu cuenta aún no acepta PESOS. Agrega la línea de confianza a PESOS y vuelve a pedir.'),
+            409,
+          );
+        case 'espera':
+          return c.json(
+            {
+              ...error('espera', 'Ya pediste PESOS de prueba hoy. Puedes pedir de nuevo en 24 horas.'),
+              proximaEn: r.proximaEn?.toISOString(),
+            },
+            429,
+          );
+        case 'red_no_disponible':
+          return c.json(error('red_no_disponible', 'No pudimos mandar los PESOS ahora. Intenta de nuevo.'), 502);
+        case 'sin_confirmar':
+          return c.json(
+            {
+              ...error('sin_confirmar', 'Mandamos los PESOS pero la red aún no lo confirma. Revisa tu saldo en unos minutos; no pidas de nuevo.'),
+              proximaEn: r.proximaEn?.toISOString(),
+            },
+            202,
+          );
+      }
+    }
+    const respuesta: RespuestaDeGrifo = { pesos: r.pesos, moneda: 'PESOS', hash: r.hash, proximaEn: r.proximaEn.toISOString() };
+    return c.json(respuesta);
   });
 
   // ---------- Invitaciones ----------

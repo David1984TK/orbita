@@ -147,3 +147,13 @@ fn quien_no_es_operador_no_toca_garantias() {
         Err(Ok(Error::NoAutorizado.into()))
     );
 }
+
+#[test]
+fn el_administrador_autoriza_una_sola_vez() {
+    let e = preparar();
+    let otro = Address::generate(&e.env);
+    assert_eq!(
+        e.garantia.try_autorizar_operador(&otro),
+        Err(Ok(Error::YaAutorizado.into()))
+    );
+}

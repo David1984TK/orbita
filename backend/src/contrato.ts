@@ -16,6 +16,8 @@ export type Cuenta = {
   nombre: string | null;
   avisos: Avisos;
   creadaEn: string;
+  /** Dirección pública en Stellar (G... o C...). `null` hasta que la persona la registra. */
+  direccion: string | null;
 };
 
 export type EstadoDeCirculo = 'formando' | 'completo' | 'cancelado';
@@ -33,6 +35,10 @@ export type ResumenDeCirculo = {
   estado: EstadoDeCirculo;
   soyOrganizador: boolean;
   creadoEn: string;
+  /** Id del círculo gemelo en el contrato. `null` hasta que el organizador lo registra. */
+  circuloEnRed: number | null;
+  /** Red donde vive el gemelo. `null` si todavía no está en red. */
+  red: 'testnet' | null;
 };
 
 export type ParticipanteDeCirculo = {
@@ -41,6 +47,8 @@ export type ParticipanteDeCirculo = {
   esYo: boolean;
   esOrganizador: boolean;
   unidoEn: string;
+  /** Solo la dirección pública. `null` si aún no la registró. */
+  direccion: string | null;
 };
 
 export type DetalleDeCirculo = ResumenDeCirculo & {
@@ -68,6 +76,8 @@ export type ErrorDeApi = {
   error: string;
   mensaje: string;
   segundos?: number;
+  /** Con `espera` o `sin_confirmar` del grifo: cuándo se puede pedir de nuevo (ISO). */
+  proximaEn?: string;
 };
 
 export type RespuestaDeVerificar = { cuenta: Cuenta; esNueva: boolean };
@@ -78,4 +88,27 @@ export type CuerpoDeCrearCirculo = {
   integrantes: number;
   cuota: number;
   moneda: 'pesos';
+};
+
+/**
+ * Prueba de propiedad de la dirección (solo cuentas G por ahora).
+ * 1. GET /api/yo/direccion/reto -> { reto: "Órbita testnet: <nonce>", expiraEn }. Un solo uso, vence en 5 min.
+ * 2. La web firma los bytes UTF-8 de `reto` tal cual (Keypair.sign, ed25519 sin prefijos) y manda la firma en base64.
+ * 3. PUT /api/yo/direccion { direccion, firma }.
+ */
+export type RespuestaDeReto = { reto: string; expiraEn: string };
+export type CuerpoDeDireccion = { direccion: string; firma: string };
+export type RespuestaDeDireccion = { cuenta: Cuenta };
+
+export type CuerpoDeRegistrarEnRed = { circuloEnRed: number };
+export type RespuestaDeRegistrarEnRed = { circulo: DetalleDeCirculo };
+
+/** Respuesta de `POST /api/pruebas/pesos`. */
+export type RespuestaDeGrifo = {
+  pesos: number;
+  moneda: 'PESOS';
+  /** Hash público de la transacción en la red. */
+  hash: string;
+  /** Cuándo podrá pedir de nuevo (ISO). */
+  proximaEn: string;
 };

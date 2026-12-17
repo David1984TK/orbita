@@ -34,7 +34,7 @@ describe('NuevoCirculoScreen', () => {
     expect(screen.getByText('Nuevo círculo')).toBeTruthy();
     expect(boton().props.accessibilityState.disabled).toBe(true);
     expect(screen.getByText(/Ponle nombre y escribe la cuota/)).toBeTruthy();
-    expect(screen.getByText('Se comparte por WhatsApp con un enlace')).toBeTruthy();
+    expect(screen.getByText('Se comparte con un enlace')).toBeTruthy();
   });
 
   it('con nombre y cuota habilita el botón y explica los números', async () => {

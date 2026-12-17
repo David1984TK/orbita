@@ -15,7 +15,7 @@ jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
 
-const TELEFONO = '5598765432';
+const CORREO = 'luis@ejemplo.com';
 const resumen: ResumenDeRecuperacion = {
   cuotasPagadas: 6,
   cobraEnSemana: 13,
@@ -49,7 +49,7 @@ type Opciones = {
 async function abrir({ selfie, grupo, crearLlave }: Opciones = {}) {
   const verificacion: Verificacion = {
     enviarCodigo: jest.fn(async () => {}),
-    verificarCodigo: jest.fn(async (_telefono, codigo) => codigo === CODIGO_DE_PRUEBA),
+    verificarCodigo: jest.fn(async (_correo, codigo) => codigo === CODIGO_DE_PRUEBA),
   };
   const llave: Llave = {
     crearLlave: jest.fn(crearLlave ?? (async (): Promise<ResultadoLlave> => ({ ok: true }))),
@@ -76,10 +76,10 @@ async function abrir({ selfie, grupo, crearLlave }: Opciones = {}) {
   return { verificacion, llave, recuperacion, onCancelar, onTerminar };
 }
 
-const ETIQUETA_TELEFONO = 'Número de teléfono celular, 10 dígitos';
+const ETIQUETA_CORREO = 'Correo electrónico';
 
 async function hastaElCodigo() {
-  await fireEvent.changeText(screen.getByLabelText(ETIQUETA_TELEFONO), TELEFONO);
+  await fireEvent.changeText(screen.getByLabelText(ETIQUETA_CORREO), CORREO);
   await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
 }
 
@@ -97,20 +97,36 @@ describe('RecuperarFlow', () => {
     expect(screen.getByText('Recuperar mi acceso')).toBeTruthy();
   });
 
-  it('del teléfono pasa al código, que se manda a ese número', async () => {
+  it('del correo pasa al código, que se manda a esa dirección', async () => {
     const { verificacion } = await abrir();
 
     await hastaElCodigo();
 
-    expect(verificacion.enviarCodigo).toHaveBeenCalledWith(TELEFONO);
-    expect(screen.getByText('Te lo mandamos por WhatsApp al 55 9876 5432')).toBeTruthy();
+    expect(verificacion.enviarCodigo).toHaveBeenCalledWith(CORREO);
+    expect(screen.getByText('Te lo mandamos al correo luis@ejemplo.com')).toBeTruthy();
   });
 
-  it('"Cambiar número" regresa al teléfono', async () => {
+  it('si no se pudo mandar el código, avisa en la misma pantalla y no avanza; luego reintenta', async () => {
+    const { verificacion } = await abrir();
+    (verificacion.enviarCodigo as jest.Mock).mockRejectedValueOnce(new Error('límite diario'));
+
+    await hastaElCodigo();
+
+    expect(await screen.findByText(/No pudimos mandar el código/)).toBeTruthy();
+    expect(screen.getByText('Recuperar mi acceso')).toBeTruthy();
+    expect(screen.queryByText(/Te lo mandamos al correo/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(verificacion.enviarCodigo).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('Te lo mandamos al correo luis@ejemplo.com')).toBeTruthy();
+  });
+
+  it('"Cambiar correo" regresa al correo', async () => {
     await abrir();
     await hastaElCodigo();
 
-    await fireEvent.press(screen.getByText('Cambiar número'));
+    await fireEvent.press(screen.getByText('Cambiar correo'));
 
     expect(screen.getByText('Recuperar mi acceso')).toBeTruthy();
   });
@@ -131,7 +147,7 @@ describe('RecuperarFlow', () => {
 
     await hastaLaSelfie();
 
-    expect(verificacion.verificarCodigo).toHaveBeenCalledWith(TELEFONO, CODIGO_DE_PRUEBA);
+    expect(verificacion.verificarCodigo).toHaveBeenCalledWith(CORREO, CODIGO_DE_PRUEBA);
     expect(screen.getByText('Paso 2 de 3')).toBeTruthy();
   });
 
@@ -165,7 +181,7 @@ describe('RecuperarFlow', () => {
     expect(llave.crearLlave).not.toHaveBeenCalled();
   });
 
-  it('cuando el grupo confirma pide crear la llave nueva, para el mismo teléfono', async () => {
+  it('cuando el grupo confirma pide crear la llave nueva, para el mismo correo', async () => {
     const { llave } = await abrir();
     await hastaLaSelfie();
 
@@ -173,7 +189,7 @@ describe('RecuperarFlow', () => {
     expect(await screen.findByText('Crea tu llave')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /Activar/ }));
 
-    expect(llave.crearLlave).toHaveBeenCalledWith(TELEFONO);
+    expect(llave.crearLlave).toHaveBeenCalledWith(CORREO);
   });
 
   it('si la persona cancela la llave nueva no se da por recuperado el acceso', async () => {
@@ -247,7 +263,7 @@ describe('RecuperarFlow', () => {
       expect(onCancelar).toHaveBeenCalledTimes(1);
     });
 
-    it('en el código regresa al teléfono', async () => {
+    it('en el código regresa al correo', async () => {
       const { onCancelar } = await abrir();
       await hastaElCodigo();
 

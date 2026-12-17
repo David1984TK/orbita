@@ -11,12 +11,14 @@
     "noFallthroughCasesInSwitch": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "noEmit": true,
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "paths": {
       "@dominio": ["../mobile/src/domain/index.ts"],
       "@dominio/*": ["../mobile/src/domain/*"],
-      "@api": ["../../backend/src/contrato.ts"]
+      "@api": ["../../backend/src/contrato.ts"],
+      "@despliegue": ["../../contracts/despliegues/testnet.json"]
     }
   },
   "include": ["src"]

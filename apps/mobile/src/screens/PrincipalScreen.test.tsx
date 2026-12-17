@@ -570,7 +570,7 @@ describe('PrincipalScreen', () => {
       expect(screen.queryByText('Primero')).toBeNull();
     });
 
-    it('"Compartir por WhatsApp" manda la invitación con el nombre y el enlace', async () => {
+    it('"Compartir invitación" manda la invitación con el nombre y el enlace', async () => {
       const { compartir } = await abrir(
         async () => null,
         undefined,
@@ -580,7 +580,7 @@ describe('PrincipalScreen', () => {
         [formacionDeEjemplo()],
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Compartir invitación' }));
 
       expect(compartir.compartir).toHaveBeenCalledTimes(1);
       const mensaje = (compartir.compartir as jest.Mock).mock.calls[0][0] as string;

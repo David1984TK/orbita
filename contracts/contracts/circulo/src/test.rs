@@ -9,6 +9,7 @@ const CUOTA: i128 = 600;
 const SALDO_INICIAL: i128 = 100_000;
 const SALDO_FONDO: i128 = 10_000;
 const INICIO: u64 = 1_800_000_000;
+const CUOTA_MAXIMA: i128 = 5_000;
 
 struct Escena {
     env: Env,
@@ -46,6 +47,7 @@ impl Escena {
                 tesoreria.clone(),
                 100i128,   // 1% de comisión
                 2_000i128, // 20% de la comisión al fondo
+                CUOTA_MAXIMA,
             ),
         );
 
@@ -242,6 +244,52 @@ fn no_se_puede_aportar_antes_de_que_empiece() {
 }
 
 // ---------- Rondas ----------
+
+#[test]
+fn la_cuota_no_pasa_del_tope_fijado_al_desplegar() {
+    let e = Escena::nueva(5);
+    let tk = e.token.address.clone();
+    assert_eq!(e.circulo.config().cuota_maxima, CUOTA_MAXIMA);
+    assert_eq!(
+        e.circulo
+            .try_crear_circulo(&e.personas[0], &tk, &(CUOTA_MAXIMA + 1), &5, &0),
+        Err(Ok(Error::CuotaInvalida.into()))
+    );
+    assert_eq!(
+        e.circulo
+            .try_crear_circulo(&e.personas[0], &tk, &-1, &5, &0),
+        Err(Ok(Error::CuotaInvalida.into()))
+    );
+    // Justo en el tope sí se puede.
+    let id = e
+        .circulo
+        .crear_circulo(&e.personas[0], &tk, &CUOTA_MAXIMA, &5, &4);
+    assert_eq!(e.circulo.circulo(&id).cuota, CUOTA_MAXIMA);
+}
+
+#[test]
+fn el_aporte_mueve_exactamente_la_cuota() {
+    // `aportar` no recibe un monto: siempre transfiere la cuota del círculo,
+    // así que no hay forma de aportar de más ni de menos.
+    let e = Escena::nueva(5);
+    let id = e.circulo_lleno();
+    let p = &e.personas[2];
+    let antes = e.token.balance(p);
+    e.circulo.aportar(&id, p);
+    assert_eq!(e.token.balance(p), antes - CUOTA);
+    assert_eq!(e.token.balance(&e.circulo.address), CUOTA);
+}
+
+#[test]
+fn nadie_mas_queda_autorizado_en_los_otros_contratos() {
+    // El administrador autoriza al círculo una sola vez. Si pudiera autorizar
+    // otro contrato, ese contrato podría vaciar el Fondo de Protección.
+    let e = Escena::nueva(5);
+    let otro = Address::generate(&e.env);
+    assert!(e.fondo.try_autorizar_cubridor(&otro).is_err());
+    assert!(e.garantia.try_autorizar_operador(&otro).is_err());
+    assert!(e.reputacion.try_autorizar_escritor(&otro).is_err());
+}
 
 #[test]
 fn no_se_aporta_dos_veces_ni_se_cobra_con_aportes_pendientes() {

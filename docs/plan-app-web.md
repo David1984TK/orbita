@@ -131,7 +131,7 @@ Los componentes visuales de Pollar (modales, botones) usan palabras como
 | Qué | Teléfono | Navegador |
 |---|---|---|
 | Biometría | Face ID o huella | El aviso del navegador ("usa tu huella o tu rostro"). `plataforma.ts` necesita un tercer caso, `web` |
-| Código de WhatsApp | Se escribe | Se escribe; en Chrome para Android se puede llenar solo con la Web OTP API |
+| Código por correo | Se escribe | Se escribe |
 | Compartir invitación | Hoja nativa | `navigator.share`, y copiar el enlace si no existe |
 | Selfie e identidad | Cámara nativa | `getUserMedia` o el SDK web del proveedor de KYC |
 | Avisos | Notificaciones push | Push web solo funciona en iPhone con la PWA instalada; los avisos por WhatsApp cubren el resto |
@@ -211,7 +211,7 @@ mezclados: unos en el teléfono y otros en el navegador.
 
 ### W4 · Servidor e integraciones
 
-Es la Etapa 3 vista desde la web: el código de WhatsApp que manda el servidor,
+Es la Etapa 3 vista desde la web: el código por correo que manda el servidor,
 el KYC con su SDK web, la rampa de pesos y los avisos. Las rampas suelen
 funcionar mejor en web, porque muchas abren una página del proveedor.
 

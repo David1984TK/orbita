@@ -2,7 +2,7 @@
 
 import { and, eq, inArray } from 'drizzle-orm';
 import { cerrarTodasLasSesiones } from './auth/sesiones';
-import { circulos, consentimientos, cuentas, eventos, integrantes, preferenciasDeAvisos } from './base/esquema';
+import { circulos, consentimientos, cuentas, eventos, integrantes, preferenciasDeAvisos, retosDeDireccion } from './base/esquema';
 import type { Avisos, Cuenta } from './contrato';
 import type { Contexto } from './contexto';
 
@@ -58,6 +58,7 @@ export async function obtenerCuenta(ctx: Contexto, cuentaId: string): Promise<Cu
       id: cuentas.id,
       correo: cuentas.correo,
       nombre: cuentas.nombre,
+      direccion: cuentas.direccionStellar,
       creadaEn: cuentas.creadaEn,
       recordatorioAporte: preferenciasDeAvisos.recordatorioAporte,
       cercaMiTurno: preferenciasDeAvisos.cercaMiTurno,
@@ -72,6 +73,7 @@ export async function obtenerCuenta(ctx: Contexto, cuentaId: string): Promise<Cu
     id: fila.id,
     correo: fila.correo,
     nombre: fila.nombre,
+    direccion: fila.direccion,
     creadaEn: fila.creadaEn.toISOString(),
     avisos: {
       recordatorioAporte: fila.recordatorioAporte ?? true,
@@ -120,10 +122,11 @@ export async function eliminarCuenta(ctx: Contexto, cuentaId: string): Promise<v
         ),
       ),
     );
+    await tx.delete(retosDeDireccion).where(eq(retosDeDireccion.cuentaId, cuentaId));
     await tx.delete(preferenciasDeAvisos).where(eq(preferenciasDeAvisos.cuentaId, cuentaId));
     await tx
       .update(cuentas)
-      .set({ correo: null, nombre: null, eliminadaEn: ahora })
+      .set({ correo: null, nombre: null, direccionStellar: null, eliminadaEn: ahora })
       .where(eq(cuentas.id, cuentaId));
   });
   await cerrarTodasLasSesiones(ctx, cuentaId);

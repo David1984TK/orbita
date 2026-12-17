@@ -74,7 +74,7 @@ describe('GrupoConfirmaScreen', () => {
     await abrir();
 
     expect(screen.getByText('Falta una confirmación.')).toBeTruthy();
-    expect(screen.getByText(/Puedes\s+escribirles por WhatsApp para apurarlos\./)).toBeTruthy();
+    expect(screen.getByText(/Puedes\s+avisarles para apurarlos\./)).toBeTruthy();
   });
 
   it('siempre hay salida: si nadie responde, se recupera en 7 días', async () => {
@@ -161,10 +161,10 @@ describe('GrupoConfirmaScreen', () => {
     expect(screen.getByText('Falta una confirmación.')).toBeTruthy();
   });
 
-  it('"Avisarles por WhatsApp" manda otro aviso y lo confirma', async () => {
+  it('"Avisarles" manda otro aviso y lo confirma', async () => {
     const { avisar } = await abrir();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles por WhatsApp' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles' }));
 
     expect(avisar).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Les mandamos otro aviso.')).toBeTruthy();
@@ -175,7 +175,7 @@ describe('GrupoConfirmaScreen', () => {
       throw new Error('sin conexión');
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles por WhatsApp' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles' }));
 
     expect(await screen.findByText('No pudimos mandar el aviso. Inténtalo de nuevo.')).toBeTruthy();
   });
@@ -184,7 +184,7 @@ describe('GrupoConfirmaScreen', () => {
     let terminar: () => void = () => {};
     const { avisar } = await abrir(undefined, () => new Promise<void>((r) => (terminar = r)));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles por WhatsApp' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Avisarles' }));
     expect(screen.getByText('Avisando…')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /Avisando/ }));
 

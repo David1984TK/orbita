@@ -45,7 +45,7 @@ const MENSAJE_ERROR_AL_COMPARTIR = 'No pudimos abrir el cuadro de compartir. Int
 
 /**
  * Un círculo que se está llenando: ya se creó, falta que entren las demás
- * personas. Se invita mandando el enlace por WhatsApp, y la pantalla se
+ * personas. Se invita compartiendo el enlace, y la pantalla se
  * actualiza sola conforme van entrando. Cuando entran todas, el círculo arranca:
  * la pantalla lo anuncia, dice cuál es el turno de la persona y deja pasar a "Mi
  * círculo".
@@ -244,7 +244,7 @@ export function FormandoScreen({
         {!lleno && (
           <View style={estilos.tarjeta}>
             <View style={estilos.invitar}>
-              <Text style={estilos.invitarTitulo}>Invita por WhatsApp</Text>
+              <Text style={estilos.invitarTitulo}>Invita a tu gente</Text>
               <Text style={estilos.invitarTexto}>
                 Manda el enlace a las personas que ya conoces. Quien lo abra puede entrar al
                 círculo.
@@ -324,7 +324,7 @@ export function FormandoScreen({
             ]}
           >
             <Text style={estilos.botonTexto}>
-              {compartiendo ? 'Abriendo…' : 'Compartir por WhatsApp'}
+              {compartiendo ? 'Abriendo…' : 'Compartir invitación'}
             </Text>
           </Pressable>
         </View>

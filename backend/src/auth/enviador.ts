@@ -1,6 +1,7 @@
 // Cómo llega el código a la persona. Es una pieza intercambiable: el servidor
 // no sabe si el mensaje sale por correo, por consola o a una lista de pruebas.
 
+import nodemailer from 'nodemailer';
 import { VIGENCIA_DEL_CODIGO_MS } from './codigos';
 
 export type Enviador = {
@@ -86,4 +87,100 @@ export function porCorreo({ apiKey, remitente, fetch: peticion = fetch }: Opcion
       if (!respuesta.ok) throw new Error(`El proveedor de correo respondió ${respuesta.status}.`);
     },
   };
+}
+
+/** Lo mínimo del transporte de nodemailer que usamos; las pruebas inyectan uno falso. */
+export type TransporteDeCorreo = {
+  sendMail(mensaje: {
+    from: string;
+    to: string;
+    subject: string;
+    text: string;
+    html: string;
+  }): Promise<unknown>;
+};
+
+export type OpcionesDeGmail = {
+  /** La dirección @gmail.com con la que se manda. También es el remitente real. */
+  usuario: string;
+  /** Contraseña de aplicación de 16 letras (no la contraseña de la cuenta). Nunca se registra. */
+  contrasenaDeAplicacion: string;
+  /** Solo el nombre que se ve, por ejemplo "Órbita". La dirección sigue siendo la de Gmail. */
+  remitenteVisible?: string;
+  /** Solo para pruebas: evita abrir la conexión SMTP. */
+  transporte?: TransporteDeCorreo;
+};
+
+/**
+ * Manda el código por Gmail (SMTP, smtp.gmail.com:465 con TLS). Es gratis, con límites:
+ * - Una cuenta personal manda unos 500 destinatarios al día (Workspace, unos 2,000); al pasarse
+ *   Gmail rechaza los envíos hasta el día siguiente. Sirve para pruebas y piloto, no para escala.
+ * - El remitente siempre es la dirección @gmail.com; Gmail reescribe cualquier otro "from".
+ * - Hace falta la verificación en dos pasos en la cuenta para poder crear la contraseña de aplicación
+ *   (https://myaccount.google.com/apppasswords).
+ * Sin enlaces de seguimiento: el correo es el mismo texto que el de Resend.
+ */
+export function porGmail({
+  usuario,
+  contrasenaDeAplicacion,
+  remitenteVisible = 'Órbita',
+  transporte,
+}: OpcionesDeGmail): Enviador {
+  const salida: TransporteDeCorreo =
+    transporte ??
+    nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: usuario, pass: contrasenaDeAplicacion },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 10_000,
+    });
+  return {
+    async enviarCodigo(correo, codigo) {
+      const { asunto, texto, html } = correoDelCodigo(codigo);
+      try {
+        await salida.sendMail({
+          from: `"${remitenteVisible.replace(/["\\\r\n]/g, '')}" <${usuario}>`,
+          to: correo,
+          subject: asunto,
+          text: texto,
+          html,
+        });
+      } catch (error) {
+        // El error de SMTP puede traer la dirección de la persona o el usuario: solo el código.
+        const e = (error ?? {}) as { responseCode?: number; code?: string };
+        const detalle = e.responseCode ?? e.code ?? 'desconocido';
+        throw new Error(`Gmail no pudo mandar el correo (${detalle}).`);
+      }
+    },
+  };
+}
+
+/**
+ * Qué enviador usar, por prioridad: Gmail, luego Resend, y si no hay ninguno,
+ * consola en desarrollo y falla en producción.
+ */
+export function elegirEnviador(
+  env: Record<string, string | undefined>,
+  entorno: string,
+  /** Solo para pruebas: transporte de Gmail y fetch de Resend falsos. */
+  pruebas: { transporte?: TransporteDeCorreo; fetch?: typeof fetch } = {},
+): Enviador {
+  const { GMAIL_USUARIO, GMAIL_CONTRASENA_APP, GMAIL_REMITENTE_VISIBLE, RESEND_API_KEY, CORREO_REMITENTE } = env;
+  if (Boolean(GMAIL_USUARIO) !== Boolean(GMAIL_CONTRASENA_APP)) {
+    const falta = GMAIL_USUARIO ? 'GMAIL_CONTRASENA_APP' : 'GMAIL_USUARIO';
+    console.warn(`[correo] Configuración de Gmail incompleta: falta ${falta}. Se ignora Gmail.`);
+  }
+  if (GMAIL_USUARIO && GMAIL_CONTRASENA_APP) {
+    return porGmail({
+      usuario: GMAIL_USUARIO,
+      contrasenaDeAplicacion: GMAIL_CONTRASENA_APP,
+      remitenteVisible: GMAIL_REMITENTE_VISIBLE || undefined,
+      transporte: pruebas.transporte,
+    });
+  }
+  if (RESEND_API_KEY && CORREO_REMITENTE) return porCorreo({ apiKey: RESEND_API_KEY, remitente: CORREO_REMITENTE, fetch: pruebas.fetch });
+  return entorno === 'produccion' ? sinProveedor : enConsola;
 }
