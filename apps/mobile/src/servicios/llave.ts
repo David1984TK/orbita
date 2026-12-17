@@ -44,3 +44,8 @@ const sinPasskeys: Llave = {
 export function crearLlave(esDesarrollo: boolean = __DEV__): Llave {
   return esDesarrollo ? simulada : sinPasskeys;
 }
+
+// La llave de desarrollo (testnet) vive en su propio archivo; se reexporta aquí
+// para que quien trate con llaves la encuentre en un solo lugar.
+export { llaveDeDesarrollo, olvidarLlaveDeDesarrollo, LlaveDeDesarrolloNoPermitida } from './llaveDeDesarrollo';
+export type { LlaveDeDesarrollo } from './llaveDeDesarrollo';

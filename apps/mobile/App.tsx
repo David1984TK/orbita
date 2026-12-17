@@ -27,6 +27,15 @@ type Paso =
   | { nombre: 'recuperar' }
   | { nombre: 'principal' };
 
+// Solo en desarrollo: la prueba de firma con la llave de testnet. El `require` dentro
+// del `if (__DEV__)` hace que en una versión instalable no se empaquete nada de esto.
+function cargarPantallaDePrueba() {
+  if (__DEV__) {
+    return (require('./src/dev/pruebaDeFirmaDev') as typeof import('./src/dev/pruebaDeFirmaDev')).crearPantallaDePrueba();
+  }
+  return undefined;
+}
+
 export default function App() {
   const verificacion = useMemo(() => crearVerificacion(), []);
   const llave = useMemo(() => crearLlave(), []);
@@ -37,6 +46,7 @@ export default function App() {
   const historiales = useMemo(() => crearHistoriales(), []);
   const recuperacion = useMemo(() => crearRecuperacion(), []);
   const compartir = useMemo(() => crearCompartir(), []);
+  const pantallaDePrueba = useMemo(() => cargarPantallaDePrueba(), []);
   const [paso, setPaso] = useState<Paso>({ nombre: 'correo' });
   // Si la persona recuperó su acceso: hasta cuándo no puede retirar dinero.
   const [retiroCongeladoHasta, setRetiroCongeladoHasta] = useState<string | undefined>();
@@ -117,6 +127,7 @@ export default function App() {
           recuperacion={recuperacion}
           compartir={compartir}
           retiroCongeladoHasta={retiroCongeladoHasta}
+          pantallaDePrueba={pantallaDePrueba}
         />
       )}
 

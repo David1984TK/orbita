@@ -9,13 +9,15 @@ type Props = {
   historial: Historial;
   /** La persona quiere compartir su historial (por ejemplo, para pedir un crédito). */
   onCompartir: () => void;
+  /** Solo en desarrollo: abre la prueba de firma. En una versión instalable no se pasa y no hay fila. */
+  onPruebaDeFirma?: () => void;
 };
 
 /**
  * Quinta pantalla de uso diario: mi historial. El puntaje no se llama así: se
  * explica por lo que desbloquea (desde qué turno puedes cobrar), no por el número.
  */
-export function HistorialScreen({ historial, onCompartir }: Props) {
+export function HistorialScreen({ historial, onCompartir, onPruebaDeFirma }: Props) {
   const { nivel, siguienteNivel } = historial;
   const todoATiempo = historial.pagosATiempo === historial.pagosTotales;
 
@@ -80,6 +82,20 @@ export function HistorialScreen({ historial, onCompartir }: Props) {
             </View>
             <Text style={estilos.flecha}>›</Text>
           </Pressable>
+          {onPruebaDeFirma !== undefined && (
+            <Pressable
+              onPress={onPruebaDeFirma}
+              accessibilityRole="button"
+              accessibilityLabel="Prueba de firma, solo para desarrollo"
+              style={({ pressed }) => [estilos.fila, estilos.filaConLinea, pressed && estilos.filaPresionada]}
+            >
+              <View style={estilos.textos}>
+                <Text style={estilos.filaTitulo}>Prueba de firma</Text>
+                <Text style={estilos.filaDetalle}>Solo para desarrollo</Text>
+              </View>
+              <Text style={estilos.flecha}>›</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
