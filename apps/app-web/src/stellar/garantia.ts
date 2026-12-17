@@ -22,6 +22,16 @@ async function leer<T>(contrato: string, metodo: string, args: xdr.ScVal[]): Pro
   }
 }
 
+/** Garantía bloqueada hoy de una persona en un círculo (0 si no apartó o ya se devolvió), en unidades mínimas. */
+export async function leerGarantiaBloqueada(circuloId: number, direccion: string): Promise<bigint> {
+  const g = await leer<bigint>(config.contratos.garantia, 'deposito', [
+    new Address(config.contratos.circulo).toScVal(),
+    nativeToScVal(circuloId, { type: 'u32' }),
+    new Address(direccion).toScVal(),
+  ]);
+  return BigInt(g);
+}
+
 /** Score de reputación de una dirección (0 si es nueva). */
 export async function leerScore(direccion: string): Promise<number> {
   const h = await leer<{ score: number }>(config.contratos.reputacion, 'historial', [new Address(direccion).toScVal()]);

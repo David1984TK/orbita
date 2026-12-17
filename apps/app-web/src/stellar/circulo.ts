@@ -259,6 +259,13 @@ export async function leerCirculo(id: number): Promise<Circulo> {
   };
 }
 
+/** Si la parte de esa persona ya se cerró (garantía devuelta). Solo tiene sentido con el círculo `Completado`. */
+export async function estaCerrado(id: number, direccion: string): Promise<boolean> {
+  const r = await leer<boolean | undefined>(C(), 'cerrado', [circuloId(id), dir(direccion)]);
+  if (r === undefined) throw new ErrorDeOrbita('Desconocido', 'No se pudo leer si ya se recuperó la garantía.');
+  return Boolean(r);
+}
+
 export async function leerIntegrante(id: number, direccion: string): Promise<Integrante> {
   const i = await leer<{ posicion: number; deuda: bigint; incumplio: boolean }>(C(), 'integrante', [
     circuloId(id),

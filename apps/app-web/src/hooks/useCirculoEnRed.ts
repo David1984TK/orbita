@@ -3,9 +3,11 @@
 // cada ~10 s mientras la pestaña está a la vista.
 
 import { useBilletera } from '../billetera';
+import { leerGarantiaBloqueada } from '../stellar/garantia';
 import { ErrorApi, type DetalleDeCirculo } from '../api';
 import { useCarga } from './useCarga';
 import {
+  estaCerrado,
   leerCirculo,
   leerIntegrante,
   leerPago,
@@ -31,6 +33,8 @@ export interface IntegranteEnRed extends PersonaDeRonda {
   posicion: number;
   /** Si ya aportó en la ronda actual. */
   aporto: boolean;
+  /** Con el círculo `Completado`: si ya cerró su parte (garantía devuelta); `null` = no se pudo leer o no aplica. */
+  cerrado: boolean | null;
   /** Si es quien cobra la ronda actual. */
   cobraAhora: boolean;
 }
@@ -58,6 +62,10 @@ export interface ModeloEnRed {
   miPosicion: number | null;
   /** Mi deuda con el círculo, en unidades mínimas; `null` si no se pudo leer. */
   miDeuda: bigint | null;
+  /** Con `Completado`: si ya recuperé mi garantía; `null` = no se pudo leer o no aplica. */
+  miCerrado: boolean | null;
+  /** Con `Completado` y sin cerrar: garantía que sigue bloqueada (unidades mínimas); `null` = no se pudo leer. */
+  miGarantia: bigint | null;
   integrantes: IntegranteEnRed[];
   /** Solo con `historial: true`: mi pago de cada ronda (base cero) hasta la actual. */
   misPagos: Record<number, TipoPago | null | 'no_leido'>;
@@ -114,6 +122,17 @@ async function armar(detalle: DetalleDeCirculo, id: number, direccionBilletera: 
     historial && miDireccion && c.estado !== 'Formando' ? pagosMios(id, miDireccion, activo ? c.ronda : c.integrantes - 1) : Promise.resolve({}),
   ]);
 
+  const completado = c.estado === 'Completado';
+  const direcciones = Object.values(c.posiciones);
+  const cerrados: Record<string, boolean | null> = {};
+  if (completado) {
+    const lecturas = await Promise.all(direcciones.map((d) => estaCerrado(id, d).catch((): null => null)));
+    direcciones.forEach((d, i) => (cerrados[d] = lecturas[i] ?? null));
+  }
+  const miCerrado = completado && miDireccion ? (cerrados[miDireccion] ?? null) : null;
+  const miGarantia =
+    completado && miDireccion && miCerrado === false ? await leerGarantiaBloqueada(id, miDireccion).catch((): null => null) : null;
+
   const cobra = activo ? c.posiciones[c.ronda] : undefined;
   const bote = c.cuota * BigInt(c.integrantes);
   const integrantes: IntegranteEnRed[] = Object.entries(c.posiciones)
@@ -121,6 +140,7 @@ async function armar(detalle: DetalleDeCirculo, id: number, direccionBilletera: 
       ...persona(direccion),
       posicion: Number(k) + 1,
       aporto: c.estado === 'Completado' ? true : activo ? !faltanPor.includes(direccion) : false,
+      cerrado: completado ? (cerrados[direccion] ?? null) : null,
       cobraAhora: activo && direccion === cobra,
     }))
     .sort((a, b) => a.posicion - b.posicion);
@@ -141,6 +161,8 @@ async function armar(detalle: DetalleDeCirculo, id: number, direccionBilletera: 
     miDireccion,
     miPosicion: yoEnLista?.posicion ?? posicionDe(c.posiciones, miDireccion),
     miDeuda: mio ? mio.deuda : null,
+    miCerrado,
+    miGarantia,
     integrantes,
     misPagos,
   };

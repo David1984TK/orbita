@@ -22,6 +22,87 @@ Este documento cubre el sprint, que toca las Etapas 0, 1 y 3.
    Mientras se trabaja en local, el código para entrar sale en la consola del
    servidor, como ya pasa hoy.
 
+## Para continuar (estado al 2026-12-17)
+
+Sección para quien retome el trabajo en otra sesión. Antes de afirmar algo,
+revisa `git log` por si cambió.
+
+**Dónde va.** Partes 1 y 2 terminadas, en la rama `roadmap-sow` (subida a
+origin, sin PR: `main` exige PR y lo abre David cuando lo pida). En la Parte 5,
+Blend está hecho y Etherfuse espera el sandbox. En la Parte 6 falta solo el
+`Firmante`. Lo siguiente es la **Parte 3**, que depende de decisiones de David
+(ver "Qué falta" abajo).
+
+**Cómo trabaja el equipo.** Subagentes Sonnet escriben el código, cada uno en
+archivos distintos; Haiku revisa rápido; quien orquesta corre las pruebas y
+prueba en el navegador antes de dar algo por bueno. Commits y PR solo a nombre de
+David, sin coautor. Nada de Pollar hasta la Parte 7, y avisar antes a David.
+
+**Arrancar en local (testnet).**
+
+```bash
+# Servidor: base local en backend/.pglite y los códigos para entrar salen en esta consola.
+cd backend
+export PESOS_EMISOR_SECRETO="$(stellar keys show orbita-pesos)"   # activa el grifo de PESOS
+export ORIGENES_PERMITIDOS="http://p1.localhost:5174,http://p2.localhost:5174,http://p3.localhost:5174,http://p4.localhost:5174,http://p5.localhost:5174"
+npm run dev
+
+# Web, en otra terminal: http://127.0.0.1:5174/app
+cd apps/app-web && npm run dev
+```
+
+Las llaves de testnet (`orbita-admin`, `orbita-pesos`, `orbita-prueba-1..5`,
+`orbita-blend`) viven en `~/.config/stellar` de la máquina de David, fuera del
+repo. Sin `PESOS_EMISOR_SECRETO` todo funciona menos el botón de pesos de prueba.
+
+**Probar con varias personas.** Cada origen `pN.localhost:5174` es un navegador
+aislado (su cookie y su llave de desarrollo en localStorage). Cada persona entra
+con su correo, carga pesos en Perfil, entra por el enlace de invitación y toma su
+lugar. Así se hizo el ciclo #7.
+
+**Mapa del código de la web (`apps/app-web/src`).**
+- `stellar/`: `firmante.ts` (interfaz), `llaveDeDesarrollo.ts` (solo testnet),
+  `circulo.ts` (lecturas y escrituras, con reintento y `alEnviar`),
+  `garantia.ts`, `errores.ts` (mensajes; el #10 se distingue por el contrato que
+  falla), `expert.ts` (enlaces).
+- `billetera.tsx`: prepara la cuenta al entrar (Friendbot, línea de PESOS,
+  dirección registrada con reto firmado) y expone saldo y grifo.
+- `componentes/CirculoEnRed.tsx` (abrir el círculo y tomar lugar),
+  `RecuperaGarantia.tsx`, `hooks/useCirculoEnRed.ts` (modelo del contrato para las
+  pantallas), `hooks/useEscritura.ts` (envío con relectura previa),
+  `historial.ts` (hashes propios en localStorage).
+
+**Cosas que ya mordieron.**
+- `Buffer` no existe en el navegador: lo que se pruebe solo en Node puede fallar
+  en la web. Probar en el navegador.
+- Firmas casi simultáneas de `unirse` fallaron (3 de 4). Se añadió reintento con
+  nueva simulación, pero todavía no se ha visto actuar con un choque real.
+- El servidor rechaza peticiones de orígenes no permitidos (`origen_no_permitido`).
+- La CSP de `apps/landing/vercel.json` (`connect-src 'self'`) bloqueará a la web
+  publicada dentro de la landing: necesita `soroban-testnet.stellar.org`,
+  `horizon-testnet.stellar.org` y `friendbot.stellar.org` (Parte 3).
+
+**Qué falta, en orden.**
+1. **Decisiones de David que bloquean la Parte 3:** dónde se hospeda el servidor
+   y su base (recomendación: un host por uso como Railway, o Vercel + Neon
+   gratis), el dominio fijo de pruebas y la cuenta de Gmail de Órbita con
+   verificación en dos pasos.
+2. **Parte 3 · Sitio de pruebas:** publicar web y servidor en ese dominio, el
+   `Enviador` de Gmail, la CSP de arriba y acceso solo para el equipo.
+3. **Parte 6 · Firmante en la app móvil**, con la llave de desarrollo. Puede ir
+   en paralelo a la Parte 3; necesita a alguien con iPhone y Android.
+4. **Parte 4 · Las 30 firmas del SOW** (20 Android, 10 iPhone) con bitácora.
+   Necesita a los dos desarrolladores y el sitio de la Parte 3.
+5. **Parte 5 · Etherfuse**, cuando David consiga el acceso al sandbox.
+6. **Parte 7 · Pollar**, al final y avisando antes a David.
+7. **Fase B (Partes 8 y 9):** revisión, mainnet cerrado y reporte final.
+
+Detalles chicos que siguen abiertos: capturas de `design/` y
+`apps/landing/img/entrar-codigo.png` todavía muestran teléfono y WhatsApp; el
+reintento de `escribir` falta verlo con un choque real; y en la Parte 2 no hay
+pruebas automáticas de pantallas (solo de lo puro), así que cada cambio de
+pantalla se revisa en el navegador.
+
 ## Fase A · Testnet, con la app web
 
 ### Parte 1 · Contratos listos para testnet ✅
@@ -41,7 +122,7 @@ Este documento cubre el sprint, que toca las Etapas 0, 1 y 3.
 **Terminada cuando** el CI pasa y el script deja los contratos en testnet con un
 solo comando, repetible.
 
-### Parte 2 · La web habla con el contrato
+### Parte 2 · La web habla con el contrato ✅
 **Dueño:** David con Claude. **Del SOW:** Entregables 1 y 2. **Depende de la
 Parte 1.**
 
@@ -59,9 +140,9 @@ Parte 1.**
 
 **Terminada cuando** cinco personas en cinco navegadores completan un ciclo en
 testnet desde la web: 25 aportes y 5 cobros, con sus enlaces en Stellar Expert.
-**Hecho** el 2026-12-17 con el círculo #7: bitácora y hashes en
-`contracts/despliegues/ciclo-web-testnet-20261217.md`. Queda pendiente un botón
-para devolver las garantías al terminar (`cerrar_integrante`).
+**Hecho** el 2026-12-17 con el círculo #7: 25 aportes, 5 cobros y las 5 garantías
+devueltas desde la web ("Recuperar mi garantía" y "Cerrar por <nombre>"). Bitácora
+y hashes en `contracts/despliegues/ciclo-web-testnet-20261217.md`.
 
 ### Parte 3 · Sitio de pruebas
 **Dueño:** David. **Depende de la Parte 2.**
@@ -110,6 +191,8 @@ Entregable 3.
 - La entrada por correo en lugar de teléfono y WhatsApp, igual que la web.
 - Invitar con el menú de compartir del teléfono ("Compartir invitación"): la
   persona elige WhatsApp, correo o lo que use, y a Órbita no le cuesta nada.
+  **Hechas** la entrada por correo y "Compartir invitación" (commit 6f75b81).
+  Falta el `Firmante` con la llave de desarrollo.
 
 **Terminada cuando** la app móvil firma una llamada al contrato de testnet en
 Android y en iPhone.

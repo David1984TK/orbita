@@ -16,7 +16,7 @@ export function Historial() {
   if (r.fase !== 'listo') return <SinCirculoCompleto r={r} />;
   const c = r.circulo;
   const m = r.modelo;
-  const hashes = c.circuloEnRed !== null ? leerHashes(c.circuloEnRed) : { aportes: {}, cobros: {} };
+  const hashes = c.circuloEnRed !== null ? leerHashes(c.circuloEnRed) : { aportes: {}, cobros: {}, garantias: {} };
   const rondas = Array.from({ length: m.estado === 'Completado' ? m.rondas : m.ronda }, (_, i) => i);
 
   return (
@@ -70,6 +70,14 @@ export function Historial() {
           })}
         </ul>
       </section>
+      {m.miDireccion && hashes.garantias[m.miDireccion] && (
+        <p className="nota" style={{ fontSize: 15 }}>
+          Recuperaste tu garantía.{' '}
+          <a href={enlaceDeTransaccion(hashes.garantias[m.miDireccion])} target="_blank" rel="noreferrer">
+            Ver el cierre en Stellar Expert
+          </a>
+        </p>
+      )}
       <p className="nota" style={{ color: 'var(--texto-2)' }}>
         Los enlaces a Stellar Expert aparecen para lo que hiciste desde este navegador.
       </p>

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { leerCirculo } from '../stellar/circulo';
+import { estaCerrado, leerCirculo } from '../stellar/circulo';
 import { ErrorDeOrbita, traducirError } from '../stellar/errores';
 
 /** Una escritura al contrato: dice si se está enviando y deja el error ya traducido. Ignora una segunda llamada mientras hay una en curso. */
@@ -37,4 +37,9 @@ export async function exigirMismaRonda(id: number, mostrado: { rondaBase: number
     throw new ErrorDeOrbita('RondaCambio', 'La ronda ya avanzó, revisa de nuevo.');
   }
   return c.ronda;
+}
+
+/** Relee si la parte ya se cerró; si es así lanza un aviso y no se envía nada. */
+export async function exigirNoCerrado(id: number, direccion: string): Promise<void> {
+  if (await estaCerrado(id, direccion)) throw new ErrorDeOrbita('YaCerrado', 'Esa garantía ya se había recuperado. Actualizamos la pantalla.');
 }

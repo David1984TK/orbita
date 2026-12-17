@@ -7,11 +7,13 @@ export interface HashesGuardados {
   aportes: Record<string, string>;
   /** Ronda (base cero) -> hash de mi cobro. */
   cobros: Record<string, string>;
+  /** Dirección de quien cerró -> hash del cierre (devolución de garantía). */
+  garantias: Record<string, string>;
 }
 
 export const claveDeHistorial = (circuloEnRed: number) => `orbita.historial.${circuloEnRed}`;
 
-const vacio = (): HashesGuardados => ({ aportes: {}, cobros: {} });
+const vacio = (): HashesGuardados => ({ aportes: {}, cobros: {}, garantias: {} });
 
 const soloTextos = (x: unknown): Record<string, string> => {
   const r: Record<string, string> = {};
@@ -26,7 +28,7 @@ export function leerHashes(circuloEnRed: number, almacen: Pick<Storage, 'getItem
     const crudo = almacen.getItem(claveDeHistorial(circuloEnRed));
     if (!crudo) return vacio();
     const o = JSON.parse(crudo) as Partial<HashesGuardados>;
-    return { aportes: soloTextos(o.aportes), cobros: soloTextos(o.cobros) };
+    return { aportes: soloTextos(o.aportes), cobros: soloTextos(o.cobros), garantias: soloTextos(o.garantias) };
   } catch {
     return vacio();
   }
@@ -34,13 +36,14 @@ export function leerHashes(circuloEnRed: number, almacen: Pick<Storage, 'getItem
 
 export function guardarHash(
   circuloEnRed: number,
-  tipo: 'aporte' | 'cobro',
-  ronda: number,
+  tipo: 'aporte' | 'cobro' | 'garantia',
+  /** Ronda (base cero); para `garantia`, la dirección de quien cerró. */
+  ronda: number | string,
   hash: string,
   almacen: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
 ): void {
   const actual = leerHashes(circuloEnRed, almacen);
-  const lista = tipo === 'aporte' ? actual.aportes : actual.cobros;
+  const lista = tipo === 'aporte' ? actual.aportes : tipo === 'cobro' ? actual.cobros : actual.garantias;
   if (lista[String(ronda)]) return; // ya hay un hash de esa ronda: no se pisa
   lista[String(ronda)] = hash;
   try {

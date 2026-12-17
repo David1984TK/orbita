@@ -7,8 +7,10 @@ completan un círculo desde la app web, contra el contrato `circulo` de
 
 Fecha: 2026-12-17 (UTC). Ledgers 6288866 a 6288999.
 
-Resumen: 1 apertura, 5 lugares tomados, **25 aportes**, **5 cobros**; el contrato quedó
-`Completado`. Los hashes salen de los eventos del contrato (`getEvents` del RPC).
+Resumen: 1 apertura, 5 lugares tomados, **25 aportes**, **5 cobros** y **5 garantías
+devueltas**; el contrato quedó `Completado`. Los hashes salen de los eventos del contrato (`getEvents` del RPC);
+los de las garantías, del historial de cada navegador (`cerrar_integrante` no emite
+evento en `circulo`), y se comprobó en el RPC que todos quedaron confirmados.
 
 | Acción | Persona | Ronda | Transacción |
 |---|---|---|---|
@@ -48,6 +50,11 @@ Resumen: 1 apertura, 5 lugares tomados, **25 aportes**, **5 cobros**; el contrat
 | Aportar $500 | Diego | 5 | [db0fd067…0789](https://stellar.expert/explorer/testnet/tx/db0fd067514dfbe7a7c98efc45ce484b47be73fec20026a7e88d00a7648b0789) |
 | Aportar $500 | Ana | 5 | [597ac359…0c6d](https://stellar.expert/explorer/testnet/tx/597ac359cddcd615b4dc62147d8ec1eef6c241f8b48fd97484e4c4add9600c6d) |
 | Cobrar el bote (neto $2,475) | Elena | 5 | [0d65e917…78f7](https://stellar.expert/explorer/testnet/tx/0d65e917be748241762ecb982b816c2fe1856f5d7bf6e4aef351436d367d78f7) |
+| Recuperar la garantía ($1,750) | Ana | — | [444611a4…86ba](https://stellar.expert/explorer/testnet/tx/444611a4a38f22755dfc2f1f2ad969d6e7100eccbe42489928fc1f002e9086ba) |
+| Recuperar la garantía ($1,250) | Beto | — | [7f200304…a9d5](https://stellar.expert/explorer/testnet/tx/7f2003045f79dca1c00b561185c51cb80f40daaf7ebac321c0c396909812a9d5) |
+| Recuperar la garantía ($750) | Carla | — | [8b32efa3…358e](https://stellar.expert/explorer/testnet/tx/8b32efa3d7522af31220d1c9c71f310a580a10de8bcadba2de8a0fde2af2358e) |
+| Recuperar la garantía ($250) | Diego | — | [92987078…9d5d](https://stellar.expert/explorer/testnet/tx/9298707869e907a8c19a1083bd21a2219adef39e64226ba147ccc91be1229d5d) |
+| Recuperar la garantía ($0, la cerró Ana con «Cerrar por Elena») | Elena | — | [4e141c5b…5762](https://stellar.expert/explorer/testnet/tx/4e141c5be6a6df4a5517621a0398c33aa19ebe1d9f1b8eb064f9b6a7bb935762) |
 
 ¹ Beto, Carla, Diego y Elena pulsaron "Tomar mi lugar" casi al mismo tiempo; solo entró
 Carla y los otros tres vieron "Algo salió mal". El lugar de Beto se tomó desde la consola
@@ -58,5 +65,6 @@ mismo tiempo y entraron todos sin que el reintento hiciera falta (no hubo avisos
 reintento en la consola), así que ese reintento aún no está probado con un choque real.
 
 Los aportes y cobros se hicieron con los botones "Aportar $500" (y su confirmación) y
-"Cobrar el bote" de Mi círculo y Tu turno. Las garantías siguen bloqueadas: devolverlas
-(`cerrar_integrante`) todavía no tiene botón en la web.
+"Cobrar el bote" de Mi círculo y Tu turno. Las garantías se devolvieron con
+"Recuperar mi garantía" (Mi círculo) y, la de Elena, con "Cerrar por Elena" (El grupo);
+cada saldo cuadró (Ana: $8,225 antes y $9,975 después).

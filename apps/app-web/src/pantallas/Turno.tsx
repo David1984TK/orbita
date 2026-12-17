@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useBilletera } from '../billetera';
 import { SinCirculoCompleto, useCirculoEnCurso } from '../componentes/CirculoEnCurso';
+import { RecuperaGarantia } from '../componentes/RecuperaGarantia';
 import { Cabecera, Marco } from '../componentes/Marco';
 import { exigirMismaRonda, useEscritura } from '../hooks/useEscritura';
 import { guardarHash } from '../historial';
@@ -119,6 +120,7 @@ export function Turno() {
           )}
         </section>
       )}
+      <RecuperaGarantia circuloEnRed={c.circuloEnRed} modelo={m} recargar={r.recargar} />
     </Marco>
   );
 }

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SinCirculoCompleto, useCirculoEnCurso } from '../componentes/CirculoEnCurso';
 import { PasosParaAgregar } from '../componentes/AgregarInicio';
+import { RecuperaGarantia } from '../componentes/RecuperaGarantia';
 import { Hoja } from '../componentes/Hoja';
 import { Icono } from '../componentes/Icono';
 import { Cabecera, Marco } from '../componentes/Marco';
@@ -159,6 +160,8 @@ export function MiCirculo() {
           )}
         </section>
       )}
+
+      <RecuperaGarantia circuloEnRed={c.circuloEnRed} modelo={m} recargar={r.recargar} />
 
       <div className="fila" style={{ alignItems: 'flex-start' }}>
         <section className="tarjeta" aria-labelledby="gente-t" style={{ flex: '3 1 380px', padding: '20px 24px 8px' }}>
