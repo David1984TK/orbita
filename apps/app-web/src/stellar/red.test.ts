@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pesosAUnidades, unidadesAPesos } from './red';
 import { traducirError } from './errores';
+import { config } from './red';
 import { Keypair } from '@stellar/stellar-sdk';
 import { llaveDeDesarrollo, LlaveDeDesarrolloNoPermitida } from './llaveDeDesarrollo';
 
@@ -45,6 +46,30 @@ describe('traducción de errores', () => {
     expect(traducirError(new Error('Failed to fetch')).codigo).toBe('Red');
     expect(traducirError(new Error('Error(Contract, #99)')).codigo).toBe('Contrato');
     expect(traducirError('raro').codigo).toBe('Desconocido');
+  });
+});
+
+describe('el error #10 es ambiguo (círculo: YaAporto; token: saldo)', () => {
+  const marca = (c: string) => `HostError: Error(Contract, #10) [falla en: ${c}]`;
+  it('si lo emitió el token, es saldo insuficiente', () => {
+    const e = traducirError(new Error(marca(config.token.contrato)), { metodo: 'aportar' });
+    expect(e.codigo).toBe('SaldoInsuficiente');
+    expect(e.message).toMatch(/saldo/i);
+  });
+  it('si lo emitió el círculo, es YaAporto', () => {
+    const e = traducirError(new Error(marca(config.contratos.circulo)), { metodo: 'aportar' });
+    expect(e.codigo).toBe('YaAporto');
+  });
+  it('sin dato del contrato: unirse y crear_circulo lo leen como saldo; aportar como YaAporto', () => {
+    const txt = 'HostError: Error(Contract, #10)';
+    expect(traducirError(new Error(txt), { metodo: 'unirse' }).codigo).toBe('SaldoInsuficiente');
+    expect(traducirError(new Error(txt), { metodo: 'crear_circulo' }).codigo).toBe('SaldoInsuficiente');
+    expect(traducirError(new Error(txt), { metodo: 'aportar' }).codigo).toBe('YaAporto');
+    expect(traducirError(new Error(txt)).codigo).toBe('YaAporto');
+  });
+  it('otro error del token no se confunde con uno del círculo', () => {
+    const e = traducirError(new Error(`Error(Contract, #13) [falla en: ${config.token.contrato}]`));
+    expect(e.codigo).toBe('Contrato');
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BilleteraProvider } from './billetera';
 import { Marco } from './componentes/Marco';
 import { Cerrado } from './pantallas/Cerrado';
 import { Circulos } from './pantallas/Circulos';
@@ -63,6 +64,7 @@ export function App() {
   if (!REGISTRO_ABIERTO) return <Cerrado />;
   return (
     <SesionProvider>
+      <BilleteraProvider>
       <AlCambiarDeVista />
       <Routes>
         <Route path="/" element={privada(<MiCirculo />)} />
@@ -79,6 +81,7 @@ export function App() {
         <Route path="/recuperar" element={<Recuperar />} />
         <Route path="*" element={<NoExiste />} />
       </Routes>
+      </BilleteraProvider>
     </SesionProvider>
   );
 }

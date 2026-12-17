@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ErrorApi } from '../api';
+import { CirculoEnRed } from '../componentes/CirculoEnRed';
 import { Cargando, ErrorDeCarga } from '../componentes/Estados';
 import { Icono } from '../componentes/Icono';
 import { Cabecera, Marco } from '../componentes/Marco';
@@ -25,13 +26,11 @@ export function Formando() {
 
   useEffect(() => () => window.clearTimeout(reloj.current), []);
 
-  // Cuando entra la última persona el círculo ya no se está formando.
-  useEffect(() => {
-    if (f?.estado === 'completo') {
-      void recargarCirculos();
-      navegar('/', { replace: true });
-    }
-  }, [f?.estado, navegar, recargarCirculos]);
+  // Con el círculo completo y activo en la red, la persona pasa a Mi círculo.
+  const alActivarse = useCallback(() => {
+    void recargarCirculos();
+    navegar('/', { replace: true });
+  }, [navegar, recargarCirculos]);
 
   const avisar = (texto: string) => {
     setBrindis(texto);
@@ -61,6 +60,7 @@ export function Formando() {
     );
   }
 
+  const completo = f.estado === 'completo';
   const faltan = f.integrantes - f.entraron;
   const enlace = f.enlace ?? '';
   const mensaje = `Te invito a mi círculo de ahorro "${f.nombre}" en Órbita: ${pesos(f.cuotaSemanal)} cada semana entre ${f.integrantes}. Únete aquí:`;
@@ -84,8 +84,7 @@ export function Formando() {
       }
       return;
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${mensaje} ${enlace}`)}`, '_blank', 'noopener');
-    avisar('Mandaste el enlace.');
+    await copiar();
   };
 
   const cancelar = async () => {
@@ -115,6 +114,11 @@ export function Formando() {
         volverA={{ a: '/circulos', etiqueta: 'Volver a Mis círculos' }}
       />
 
+      {completo ? (
+        <section className="tarjeta" aria-label="Abrir el círculo" style={{ padding: 24 }}>
+          <CirculoEnRed f={f} onActivo={alActivarse} />
+        </section>
+      ) : (
       <div className="fila">
         <section className="tarjeta" aria-labelledby="estado-t" style={{ flex: '1 1 380px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}>
           <span className="chip chip-neutro chip-mayusculas">En formación</span>
@@ -148,7 +152,7 @@ export function Formando() {
         <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="vidrio" aria-labelledby="invita-t" style={{ borderRadius: 24, padding: 28, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <h2 id="invita-t" className="subtitulo">
-              Invita por WhatsApp
+              Invita a tu grupo
             </h2>
             <p style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--texto-3)' }}>Quien abra el enlace ve el círculo y se une desde su navegador, sin instalar nada.</p>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 6px 0 16px', borderRadius: 14, background: '#fff' }}>
@@ -159,7 +163,7 @@ export function Formando() {
             </div>
             <button type="button" className="boton boton-primario" onClick={() => void compartir()} style={{ height: 52 }}>
               <Icono nombre="compartir" tamano={20} />
-              Compartir por WhatsApp
+              Compartir invitación
             </button>
           </section>
 
@@ -210,6 +214,7 @@ export function Formando() {
           )}
         </div>
       </div>
+      )}
 
       {brindis && (
         <div role="status" className="brindis vidrio">
