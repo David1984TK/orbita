@@ -89,8 +89,9 @@ lugar. Así se hizo el ciclo #7.
    verificación en dos pasos.
 2. **Parte 3 · Sitio de pruebas:** publicar web y servidor en ese dominio, el
    `Enviador` de Gmail, la CSP de arriba y acceso solo para el equipo.
-3. **Parte 6 · Firmante en la app móvil**, con la llave de desarrollo. Puede ir
-   en paralelo a la Parte 3; necesita a alguien con iPhone y Android.
+3. **Parte 6 · Firmante en la app móvil**, con la llave de desarrollo. Está a
+   medias en la rama `firmante-movil-wip` (ver Parte 6). Puede ir en paralelo a
+   la Parte 3; la prueba final necesita un iPhone y un Android.
 4. **Parte 4 · Las 30 firmas del SOW** (20 Android, 10 iPhone) con bitácora.
    Necesita a los dos desarrolladores y el sitio de la Parte 3.
 5. **Parte 5 · Etherfuse**, cuando David consiga el acceso al sandbox.
@@ -192,7 +193,17 @@ Entregable 3.
 - Invitar con el menú de compartir del teléfono ("Compartir invitación"): la
   persona elige WhatsApp, correo o lo que use, y a Órbita no le cuesta nada.
   **Hechas** la entrada por correo y "Compartir invitación" (commit 6f75b81).
-  Falta el `Firmante` con la llave de desarrollo.
+  **En curso, sin terminar:** el `Firmante` con la llave de desarrollo está a
+  medias en la rama local `firmante-movil-wip` (commit b71dac2, sin revisar ni
+  probar): `src/servicios/firmante.ts`, `llaveDeDesarrollo.ts` (expo-secure-store),
+  `red.ts`, `pruebaDeFirma.ts` (firma `transfer(yo, yo, 0)` en el token PESOS),
+  `bitacora.ts` y la pantalla `PruebaDeFirmaScreen` (solo en desarrollo), que
+  arma la línea de bitácora para las 30 firmas de la Parte 4. Falta: typecheck y
+  pruebas, revisión, la integración real contra testnet
+  (`ORBITA_TESTNET=1 npx jest src/servicios/integracion.test.ts`), comprobar que
+  `npx expo export` empaqueta para iOS y Android, y probarlo en un teléfono. En la
+  Mac de David no hay Xcode completo ni SDK de Android: la prueba en teléfono va
+  con Expo Go o la hace el desarrollador de iPhone.
 
 **Terminada cuando** la app móvil firma una llamada al contrato de testnet en
 Android y en iPhone.
