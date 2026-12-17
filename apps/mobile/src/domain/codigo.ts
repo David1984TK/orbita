@@ -1,4 +1,4 @@
-// Código de verificación que llega por WhatsApp.
+// Código de verificación que llega por correo.
 //
 // Son 6 dígitos. Esta lógica vive aparte de la pantalla para poder probarla sin
 // interfaz; la comprobación real del código la hace el servidor, nunca la app.

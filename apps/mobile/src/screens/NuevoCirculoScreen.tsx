@@ -258,7 +258,7 @@ export function NuevoCirculoScreen({ onCrear, onVolver, hoy = fechaDeHoy() }: Pr
           >
             <Text style={estilos.botonTexto}>{creando ? 'Creando…' : 'Crear e invitar'}</Text>
           </Pressable>
-          <Text style={estilos.nota}>Se comparte por WhatsApp con un enlace</Text>
+          <Text style={estilos.nota}>Se comparte con un enlace</Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

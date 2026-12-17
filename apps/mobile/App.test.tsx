@@ -5,36 +5,36 @@ jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
 
-async function escribirTelefonoYContinuar() {
+async function escribirCorreoYContinuar() {
   await fireEvent.changeText(
-    screen.getByLabelText('Número de teléfono celular, 10 dígitos'),
-    '5512345678',
+    screen.getByLabelText('Correo electrónico'),
+    'ana@ejemplo.com',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
 }
 
 describe('App: entrada', () => {
-  it('del teléfono pasa al código y muestra el número', async () => {
+  it('del correo pasa al código y lo muestra', async () => {
     await render(<App />);
 
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
 
     expect(screen.getByText('Tu código')).toBeTruthy();
-    expect(screen.getByText('Te lo mandamos por WhatsApp al 55 1234 5678')).toBeTruthy();
+    expect(screen.getByText('Te lo mandamos al correo ana@ejemplo.com')).toBeTruthy();
   });
 
-  it('"Cambiar número" regresa al teléfono', async () => {
+  it('"Cambiar correo" regresa al correo', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
 
-    await fireEvent.press(screen.getByText('Cambiar número'));
+    await fireEvent.press(screen.getByText('Cambiar correo'));
 
-    expect(screen.getByLabelText('Número de teléfono celular, 10 dígitos')).toBeTruthy();
+    expect(screen.getByLabelText('Correo electrónico')).toBeTruthy();
   });
 
   it('con un código equivocado se queda en la pantalla del código', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
 
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
@@ -45,7 +45,7 @@ describe('App: entrada', () => {
 
   it('con el código correcto avanza a la creación de la llave', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
 
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
@@ -55,7 +55,7 @@ describe('App: entrada', () => {
 
   it('al crear la llave avanza a la identidad', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText('Crea tu llave');
@@ -67,7 +67,7 @@ describe('App: entrada', () => {
 
   it('de la identidad entra a la pantalla principal con el círculo', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(await screen.findByRole('button', { name: /Activar/ }));
@@ -82,7 +82,7 @@ describe('App: entrada', () => {
 
   it('de punta a punta: entra, aporta la cuota y Mi círculo queda al día', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(await screen.findByRole('button', { name: /Activar/ }));
@@ -117,8 +117,8 @@ describe('App: entrada', () => {
 
       await fireEvent.press(screen.getByRole('button', { name: 'Perdí mi teléfono' }));
       await fireEvent.changeText(
-        screen.getByLabelText('Número de teléfono celular, 10 dígitos'),
-        '5598765432',
+        screen.getByLabelText('Correo electrónico'),
+        'luis@ejemplo.com',
       );
       await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
       await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
@@ -141,7 +141,7 @@ describe('App: entrada', () => {
 
   it('crear un círculo lleva a verlo llenarse, con el enlace para invitar', async () => {
     await render(<App />);
-    await escribirTelefonoYContinuar();
+    await escribirCorreoYContinuar();
     await fireEvent.changeText(screen.getByLabelText('Código de 6 dígitos'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(await screen.findByRole('button', { name: /Activar/ }));
@@ -157,6 +157,6 @@ describe('App: entrada', () => {
     expect(await screen.findByText('EN FORMACIÓN')).toBeTruthy();
     expect(screen.getByText('Las del taller')).toBeTruthy();
     expect(screen.getByText('https://orbita.example/c/las-del-taller-1')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Compartir por WhatsApp' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Compartir invitación' })).toBeTruthy();
   });
 });

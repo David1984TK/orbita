@@ -1,10 +1,4 @@
 export { exposicionNeta, boteDelCirculo } from './circulo';
-export {
-  esTelefonoValido,
-  formatearTelefono,
-  normalizarTelefono,
-  LARGO_TELEFONO,
-} from './telefono';
 export { VERSION_DEL_AVISO } from './aviso';
 export { esCorreoValido, normalizarCorreo, LARGO_MAXIMO_CORREO } from './correo';
 export {

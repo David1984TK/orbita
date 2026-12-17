@@ -1,5 +1,5 @@
 // Un círculo en formación: ya se creó, pero todavía no se llena. Quien lo creó
-// manda el enlace por WhatsApp y las demás personas van entrando. Cuando entra la
+// comparte el enlace y las demás personas van entrando. Cuando entra la
 // última, el círculo arranca y pasa a ser el "Mi círculo" de siempre.
 //
 // Es un tipo aparte de `Circulo` a propósito: un círculo en curso siempre tiene a
@@ -60,7 +60,7 @@ export function lugaresDelCirculo(circulo: CirculoEnFormacion): Lugar[] {
   });
 }
 
-/** El mensaje que se manda por WhatsApp junto con el enlace. */
+/** El mensaje que se comparte junto con el enlace. */
 export function mensajeDeInvitacion(circulo: CirculoEnFormacion): string {
   const cuota = formatearMonto(circulo.cuotaSemanal, circulo.moneda);
   const bote = formatearMonto(circulo.cuotaSemanal * circulo.integrantes, circulo.moneda);

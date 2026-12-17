@@ -1,6 +1,5 @@
-// Mandar un texto por WhatsApp (o por la aplicación que la persona elija) con el
-// cuadro de compartir del sistema. No depende del servidor: funciona igual en
-// desarrollo y en una versión instalable.
+// Comparte un texto con el cuadro de compartir del sistema: la persona elige la
+// aplicación (WhatsApp, correo…). No usa el servidor y no le cuesta a Órbita.
 
 import { Share } from 'react-native';
 

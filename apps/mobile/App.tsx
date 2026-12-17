@@ -20,9 +20,9 @@ import { crearVerificacion } from './src/servicios/verificacion';
 // Pasos de la app. Con pocas pantallas basta un estado; cuando la app tenga
 // más pasos se cambia por una librería de navegación.
 type Paso =
-  | { nombre: 'telefono' }
-  | { nombre: 'codigo'; telefono: string }
-  | { nombre: 'llave'; telefono: string }
+  | { nombre: 'correo' }
+  | { nombre: 'codigo'; correo: string }
+  | { nombre: 'llave'; correo: string }
   | { nombre: 'identidad' }
   | { nombre: 'recuperar' }
   | { nombre: 'principal' };
@@ -37,19 +37,18 @@ export default function App() {
   const historiales = useMemo(() => crearHistoriales(), []);
   const recuperacion = useMemo(() => crearRecuperacion(), []);
   const compartir = useMemo(() => crearCompartir(), []);
-  const [paso, setPaso] = useState<Paso>({ nombre: 'telefono' });
+  const [paso, setPaso] = useState<Paso>({ nombre: 'correo' });
   // Si la persona recuperó su acceso: hasta cuándo no puede retirar dinero.
   const [retiroCongeladoHasta, setRetiroCongeladoHasta] = useState<string | undefined>();
 
   return (
     <SafeAreaProvider>
-      {paso.nombre === 'telefono' && (
+      {paso.nombre === 'correo' && (
         <LoginScreen
-          onContinuar={(telefono) => {
-            // Pendiente: avisar si el envío falla. Por ahora la persona puede
-            // pedir otro código desde la pantalla siguiente.
-            verificacion.enviarCodigo(telefono).catch(() => {});
-            setPaso({ nombre: 'codigo', telefono });
+          onContinuar={async (correo) => {
+            // Si el envío falla, lanza y la pantalla muestra el error sin avanzar.
+            await verificacion.enviarCodigo(correo);
+            setPaso({ nombre: 'codigo', correo });
           }}
           onRecuperar={() => setPaso({ nombre: 'recuperar' })}
         />
@@ -57,25 +56,23 @@ export default function App() {
 
       {paso.nombre === 'codigo' && (
         <CodigoScreen
-          telefono={paso.telefono}
+          correo={paso.correo}
           onVerificar={async (codigo) => {
-            const correcto = await verificacion.verificarCodigo(paso.telefono, codigo);
+            const correcto = await verificacion.verificarCodigo(paso.correo, codigo);
             if (correcto) {
-              setPaso({ nombre: 'llave', telefono: paso.telefono });
+              setPaso({ nombre: 'llave', correo: paso.correo });
             }
             return correcto;
           }}
-          onReenviar={() => {
-            verificacion.enviarCodigo(paso.telefono).catch(() => {});
-          }}
-          onCambiarNumero={() => setPaso({ nombre: 'telefono' })}
+          onReenviar={() => verificacion.enviarCodigo(paso.correo)}
+          onCambiarCorreo={() => setPaso({ nombre: 'correo' })}
         />
       )}
 
       {paso.nombre === 'llave' && (
         <LlaveScreen
           onCrear={async () => {
-            const resultado = await llave.crearLlave(paso.telefono);
+            const resultado = await llave.crearLlave(paso.correo);
             if (resultado.ok) {
               setPaso({ nombre: 'identidad' });
             }
@@ -103,7 +100,7 @@ export default function App() {
           verificacion={verificacion}
           llave={llave}
           recuperacion={recuperacion}
-          onCancelar={() => setPaso({ nombre: 'telefono' })}
+          onCancelar={() => setPaso({ nombre: 'correo' })}
           onTerminar={(resumen) => {
             setRetiroCongeladoHasta(resumen.retiroCongeladoHasta);
             setPaso({ nombre: 'principal' });

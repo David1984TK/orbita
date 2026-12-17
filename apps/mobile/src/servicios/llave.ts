@@ -18,12 +18,12 @@ export type ResultadoLlave = { ok: true } | { ok: false; motivo: MotivoDeFallo }
 
 export type Llave = {
   /**
-   * Crea la llave de la cuenta de ese teléfono (10 dígitos) y la guarda en el
+   * Crea la llave de la cuenta de ese correo y la guarda en el
    * chip seguro del teléfono. Devuelve el resultado en vez de lanzar errores
    * para los casos esperados (cancelar, no tener biometría); lanza solo ante lo
    * inesperado.
    */
-  crearLlave(telefono: string): Promise<ResultadoLlave>;
+  crearLlave(correo: string): Promise<ResultadoLlave>;
 };
 
 const simulada: Llave = {

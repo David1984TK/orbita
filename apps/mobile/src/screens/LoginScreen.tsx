@@ -11,39 +11,47 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Marca } from '../components/Marca';
-import {
-  esTelefonoValido,
-  formatearTelefono,
-  normalizarTelefono,
-} from '../domain';
+import { esCorreoValido, LARGO_MAXIMO_CORREO, normalizarCorreo } from '../domain';
 import { colors } from '../theme';
 
 type Props = {
   /**
-   * Se llama al tocar "Continuar" con el teléfono ya limpio: los 10 dígitos,
-   * sin espacios ni lada del país. Ejemplo: "5512345678".
+   * Se llama al tocar "Continuar" con el correo ya limpio: en minúsculas y sin
+   * espacios. Ejemplo: "ana@ejemplo.com".
    */
-  onContinuar: (telefono: string) => void;
+  onContinuar: (correo: string) => void | Promise<void>;
   /** La persona perdió su teléfono y quiere recuperar el acceso. */
   onRecuperar: () => void;
 };
 
 /**
- * Primera pantalla de entrada: el teléfono.
+ * Primera pantalla de entrada: el correo.
  *
- * No hay correo ni contraseña: el número es la identidad, como en WhatsApp. El
- * siguiente paso (el código por WhatsApp) todavía no existe; esta pantalla solo
- * entrega el número limpio a quien la use.
+ * No hay contraseña: el correo es la identidad y el siguiente paso es el código
+ * de 6 dígitos que se manda ahí. Esta pantalla solo entrega el correo limpio a
+ * quien la use.
  */
 export function LoginScreen({ onContinuar, onRecuperar }: Props) {
-  // Se guardan solo los dígitos. Lo que se ve en el campo ("55 1234 5678") se
-  // calcula a partir de ellos, así el texto nunca puede quedar mal formado.
-  const [digitos, setDigitos] = useState('');
-  const valido = esTelefonoValido(digitos);
+  const [correo, setCorreo] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const valido = esCorreoValido(correo);
+  const puedeContinuar = valido && !enviando;
 
-  function continuar() {
-    if (valido) {
-      onContinuar(digitos);
+  // Se espera a que el código salga: si el envío falla, la persona se queda aquí
+  // con el error y puede reintentar, en vez de esperar un código que no llega.
+  async function continuar() {
+    if (!puedeContinuar) {
+      return;
+    }
+    setEnviando(true);
+    setError(null);
+    try {
+      await onContinuar(normalizarCorreo(correo));
+    } catch {
+      setError(MENSAJE_ERROR_ENVIO);
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -67,38 +75,46 @@ export function LoginScreen({ onContinuar, onRecuperar }: Props) {
           </View>
 
           <View style={estilos.campo}>
-            <Text style={estilos.bandera}>🇲🇽</Text>
-            <Text style={estilos.lada}>+52</Text>
-            <View style={estilos.divisor} />
             <TextInput
               style={estilos.numero}
-              value={formatearTelefono(digitos)}
-              onChangeText={(texto) => setDigitos(normalizarTelefono(texto))}
-              placeholder="55 1234 5678"
+              value={correo}
+              onChangeText={(texto) => {
+                setCorreo(texto);
+                setError(null);
+              }}
+              placeholder="tucorreo@ejemplo.com"
               placeholderTextColor={colors.textoTenue}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={LARGO_MAXIMO_CORREO}
               returnKeyType="done"
               onSubmitEditing={continuar}
-              accessibilityLabel="Número de teléfono celular, 10 dígitos"
+              accessibilityLabel="Correo electrónico"
             />
           </View>
         </ScrollView>
 
         <View style={estilos.pie}>
+          {error !== null && (
+            <Text style={estilos.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          )}
           <Pressable
             onPress={continuar}
-            disabled={!valido}
+            disabled={!puedeContinuar}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !valido }}
+            accessibilityState={{ disabled: !puedeContinuar, busy: enviando }}
             style={({ pressed }) => [
               estilos.boton,
-              !valido && estilos.botonInactivo,
+              !puedeContinuar && estilos.botonInactivo,
               pressed && estilos.botonPresionado,
             ]}
           >
-            <Text style={estilos.botonTexto}>Continuar</Text>
+            <Text style={estilos.botonTexto}>{enviando ? 'Enviando…' : 'Continuar'}</Text>
           </Pressable>
 
           {/* Texto plano a propósito. Cuando existan el Aviso de Privacidad y
@@ -116,6 +132,9 @@ export function LoginScreen({ onContinuar, onRecuperar }: Props) {
     </SafeAreaView>
   );
 }
+
+const MENSAJE_ERROR_ENVIO =
+  'No pudimos mandar el código. Revisa tu conexión e inténtalo de nuevo.';
 
 const estilos = StyleSheet.create({
   pantalla: {
@@ -160,19 +179,6 @@ const estilos = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.tarjeta,
   },
-  bandera: {
-    fontSize: 18,
-  },
-  lada: {
-    fontSize: 17,
-    color: colors.tinta,
-  },
-  divisor: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    marginVertical: 10,
-    backgroundColor: colors.separador,
-  },
   numero: {
     flex: 1,
     fontSize: 17,
@@ -207,6 +213,12 @@ const estilos = StyleSheet.create({
     fontWeight: '500',
     color: colors.cobalto,
     paddingVertical: 4,
+  },
+  error: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    color: colors.atrasado,
   },
   legal: {
     fontSize: 12.5,

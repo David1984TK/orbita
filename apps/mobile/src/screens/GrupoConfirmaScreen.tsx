@@ -156,7 +156,7 @@ export function GrupoConfirmaScreen({
           <View style={estilos.aviso}>
             <Text style={estilos.avisoTexto}>
               <Text style={estilos.negrita}>{textoDeFaltantes(resumen.faltan)}</Text> Puedes
-              escribirles por WhatsApp para apurarlos.
+              avisarles para apurarlos.
             </Text>
           </View>
         )}
@@ -181,7 +181,7 @@ export function GrupoConfirmaScreen({
             pressed && estilos.botonPresionado,
           ]}
         >
-          <Text style={estilos.botonTexto}>{avisando ? 'Avisando…' : 'Avisarles por WhatsApp'}</Text>
+          <Text style={estilos.botonTexto}>{avisando ? 'Avisando…' : 'Avisarles'}</Text>
         </Pressable>
         <Text style={estilos.nota}>
           Si nadie responde, recuperas el acceso solo en {DIAS_SIN_RESPUESTA} días.

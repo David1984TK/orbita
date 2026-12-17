@@ -1,4 +1,4 @@
-// Verificación del teléfono por código de WhatsApp.
+// Verificación del correo por código de 6 dígitos.
 //
 // El servidor todavía no existe (se construye en la Etapa 3). Mientras tanto la
 // app habla con esta interfaz, y detrás hay una versión simulada solo para
@@ -6,13 +6,13 @@
 // no se enteran.
 
 export type Verificacion = {
-  /** Pide que se mande un código por WhatsApp al teléfono (10 dígitos). */
-  enviarCodigo(telefono: string): Promise<void>;
+  /** Pide que se mande un código por correo a esa dirección. */
+  enviarCodigo(correo: string): Promise<void>;
   /**
    * `true` si el código es correcto, `false` si no lo es. Lanza un error si no
    * se pudo preguntar, que no es lo mismo que un código equivocado.
    */
-  verificarCodigo(telefono: string, codigo: string): Promise<boolean>;
+  verificarCodigo(correo: string, codigo: string): Promise<boolean>;
 };
 
 /** Código que acepta la versión simulada. Solo existe en desarrollo. */
@@ -20,7 +20,7 @@ export const CODIGO_DE_PRUEBA = '123456';
 
 const simulada: Verificacion = {
   async enviarCodigo() {},
-  async verificarCodigo(_telefono, codigo) {
+  async verificarCodigo(_correo, codigo) {
     return codigo === CODIGO_DE_PRUEBA;
   },
 };

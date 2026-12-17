@@ -150,14 +150,14 @@ describe('FormandoScreen', () => {
     await abrir();
 
     expect(screen.getByText('https://orbita.example/c/los-del-mercado-nuevo')).toBeTruthy();
-    expect(screen.getByText('Invita por WhatsApp')).toBeTruthy();
+    expect(screen.getByText('Invita a tu gente')).toBeTruthy();
   });
 
   describe('compartir', () => {
-    it('"Compartir por WhatsApp" abre el cuadro de compartir con el mensaje de invitación', async () => {
+    it('"Compartir invitación" abre el cuadro de compartir con el mensaje de invitación', async () => {
       const { onCompartir } = await abrir();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
 
       expect(onCompartir).toHaveBeenCalledTimes(1);
       expect(onCompartir).toHaveBeenCalledWith(
@@ -170,7 +170,7 @@ describe('FormandoScreen', () => {
     it('si mandó el enlace lo confirma', async () => {
       await abrir();
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
 
       expect(await screen.findByText('Mandaste el enlace.')).toBeTruthy();
     });
@@ -178,7 +178,7 @@ describe('FormandoScreen', () => {
     it('si cierra el cuadro sin mandar nada no dice nada', async () => {
       await abrir({ compartir: async () => 'cancelado' });
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
 
       expect(screen.queryByText('Mandaste el enlace.')).toBeNull();
       expect(screen.queryByRole('alert')).toBeNull();
@@ -191,13 +191,13 @@ describe('FormandoScreen', () => {
         },
       });
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
 
       expect(
         await screen.findByText('No pudimos abrir el cuadro de compartir. Inténtalo de nuevo.'),
       ).toBeTruthy();
       expect(
-        screen.getByRole('button', { name: 'Compartir por WhatsApp' }).props.accessibilityState.disabled,
+        screen.getByRole('button', { name: 'Compartir invitación' }).props.accessibilityState.disabled,
       ).toBe(false);
     });
 
@@ -207,7 +207,7 @@ describe('FormandoScreen', () => {
         compartir: () => new Promise<ResultadoDeCompartir>((r) => (terminar = r)),
       });
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
       expect(screen.getByText('Abriendo…')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: /Abriendo/ }));
 
@@ -225,11 +225,11 @@ describe('FormandoScreen', () => {
           return 'cancelado';
         },
       });
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
       await screen.findByText(/No pudimos abrir el cuadro de compartir/);
 
       falla = false;
-      await fireEvent.press(screen.getByRole('button', { name: 'Compartir por WhatsApp' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Compartir invitación' }));
 
       expect(screen.queryByText(/No pudimos abrir el cuadro de compartir/)).toBeNull();
     });
@@ -265,8 +265,8 @@ describe('FormandoScreen', () => {
       await pasar(INTERVALO * 4);
 
       expect(consultar.mock.calls.length).toBe(consultasAlLlenarse);
-      expect(screen.queryByRole('button', { name: 'Compartir por WhatsApp' })).toBeNull();
-      expect(screen.queryByText('Invita por WhatsApp')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Compartir invitación' })).toBeNull();
+      expect(screen.queryByText('Invita a tu gente')).toBeNull();
       expect(screen.getByText('Tu círculo está arrancando…')).toBeTruthy();
     });
 
@@ -278,7 +278,7 @@ describe('FormandoScreen', () => {
       await pasar(INTERVALO * 3);
 
       expect(consultar).not.toHaveBeenCalled();
-      expect(screen.queryByRole('button', { name: 'Compartir por WhatsApp' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Compartir invitación' })).toBeNull();
     });
 
     it('si no puede consultar avisa, sigue intentando y lo quita al conseguirlo', async () => {
@@ -431,8 +431,8 @@ describe('FormandoScreen', () => {
       await abrir({ circulo: llenoDe5(), arranque: async () => arrancado() });
       await screen.findByText('¡Tu círculo arrancó!');
 
-      expect(screen.queryByText('Invita por WhatsApp')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Compartir por WhatsApp' })).toBeNull();
+      expect(screen.queryByText('Invita a tu gente')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Compartir invitación' })).toBeNull();
     });
 
     it('si no puede preguntar si arrancó avisa, sigue intentando y lo quita al conseguirlo', async () => {

@@ -10,18 +10,18 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { esTelefonoValido, formatearTelefono, normalizarTelefono } from '../domain';
+import { esCorreoValido, LARGO_MAXIMO_CORREO, normalizarCorreo } from '../domain';
 import { colors } from '../theme';
 
 type Props = {
-  /** Con los 10 dígitos del teléfono, para mandar el código de WhatsApp. */
-  onContinuar: (telefono: string) => void;
+  /** Con el correo ya limpio, para mandar el código ahí. */
+  onContinuar: (correo: string) => void | Promise<void>;
   /** Regresa a la pantalla de inicio. */
   onCancelar: () => void;
 };
 
 const PASOS = [
-  { titulo: 'Confirmar tu número', detalle: 'Un minuto' },
+  { titulo: 'Confirmar tu correo', detalle: 'Un minuto' },
   { titulo: 'Una selfie', detalle: 'La comparamos con tu registro' },
   { titulo: 'Tu grupo confirma', detalle: 'Unas horas, normalmente' },
 ];
@@ -31,12 +31,26 @@ const PASOS = [
  * y cuánto tarda antes de pedir nada.
  */
 export function RecuperarScreen({ onContinuar, onCancelar }: Props) {
-  const [digitos, setDigitos] = useState('');
-  const valido = esTelefonoValido(digitos);
+  const [correo, setCorreo] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const valido = esCorreoValido(correo);
+  const puedeContinuar = valido && !enviando;
 
-  function continuar() {
-    if (valido) {
-      onContinuar(digitos);
+  // Se espera a que el código salga: si el envío falla, la persona se queda aquí
+  // con el error y puede reintentar, en vez de esperar un código que no llega.
+  async function continuar() {
+    if (!puedeContinuar) {
+      return;
+    }
+    setEnviando(true);
+    setError(null);
+    try {
+      await onContinuar(normalizarCorreo(correo));
+    } catch {
+      setError(MENSAJE_ERROR_ENVIO);
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -89,48 +103,59 @@ export function RecuperarScreen({ onContinuar, onCancelar }: Props) {
           </View>
 
           <View style={estilos.campo}>
-            <Text style={estilos.bandera}>🇲🇽</Text>
-            <Text style={estilos.lada}>+52</Text>
-            <View style={estilos.divisor} />
             <TextInput
               style={estilos.numeroCampo}
-              value={formatearTelefono(digitos)}
-              onChangeText={(texto) => setDigitos(normalizarTelefono(texto))}
-              placeholder="55 1234 5678"
+              value={correo}
+              onChangeText={(texto) => {
+                setCorreo(texto);
+                setError(null);
+              }}
+              placeholder="tucorreo@ejemplo.com"
               placeholderTextColor={colors.textoTenue}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={LARGO_MAXIMO_CORREO}
               returnKeyType="done"
               onSubmitEditing={continuar}
-              accessibilityLabel="Número de teléfono celular, 10 dígitos"
+              accessibilityLabel="Correo electrónico"
             />
           </View>
 
           <View style={estilos.aviso}>
-            <Text style={estilos.avisoTexto}>Si tu número es el mismo de antes, escríbelo igual.</Text>
+            <Text style={estilos.avisoTexto}>Escribe el mismo correo con el que entraste antes.</Text>
           </View>
         </ScrollView>
 
         <View style={estilos.pie}>
+          {error !== null && (
+            <Text style={estilos.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          )}
           <Pressable
             onPress={continuar}
-            disabled={!valido}
+            disabled={!puedeContinuar}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !valido }}
+            accessibilityState={{ disabled: !puedeContinuar, busy: enviando }}
             style={({ pressed }) => [
               estilos.boton,
-              !valido && estilos.botonInactivo,
+              !puedeContinuar && estilos.botonInactivo,
               pressed && estilos.botonPresionado,
             ]}
           >
-            <Text style={estilos.botonTexto}>Continuar</Text>
+            <Text style={estilos.botonTexto}>{enviando ? 'Enviando…' : 'Continuar'}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const MENSAJE_ERROR_ENVIO =
+  'No pudimos mandar el código. Revisa tu conexión e inténtalo de nuevo.';
 
 const estilos = StyleSheet.create({
   pantalla: {
@@ -227,24 +252,16 @@ const estilos = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.tarjeta,
   },
-  bandera: {
-    fontSize: 18,
-  },
-  lada: {
-    fontSize: 17,
-    color: colors.tinta,
-  },
-  divisor: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    marginVertical: 10,
-    backgroundColor: colors.separador,
-  },
   numeroCampo: {
     flex: 1,
     fontSize: 17,
     color: colors.tinta,
     paddingVertical: 14,
+  },
+  error: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.atrasado,
   },
   aviso: {
     borderRadius: 12,
