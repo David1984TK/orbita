@@ -39,6 +39,8 @@ pub enum Error {
     NoAutorizado = 1,
     MontoInvalido = 2,
     DeudaInsuficiente = 3,
+    /// Ya hay un contrato autorizado: la autorización se da una sola vez.
+    YaAutorizado = 4,
 }
 
 /// Historial de una dirección. El score se deriva de estos eventos y se guarda
@@ -59,6 +61,8 @@ pub struct Historial {
 #[derive(Clone)]
 enum Clave {
     Admin,
+    /// Se marca al autorizar al primer contrato. Después nadie más entra.
+    Sellado,
     Escritor(Address),
     Historial(Address),
 }
@@ -81,9 +85,14 @@ impl Reputacion {
         env.storage().instance().set(&Clave::Admin, &admin);
     }
 
-    /// Autoriza a un contrato (el `circulo`) a registrar eventos.
+    /// Autoriza a un contrato (el `circulo`) a registrar eventos. Solo se puede una vez:
+    /// después ningún otro contrato puede entrar.
     pub fn autorizar_escritor(env: Env, escritor: Address) {
         admin(&env).require_auth();
+        if env.storage().instance().has(&Clave::Sellado) {
+            panic_with_error!(&env, Error::YaAutorizado);
+        }
+        env.storage().instance().set(&Clave::Sellado, &true);
         env.storage()
             .instance()
             .set(&Clave::Escritor(escritor), &true);

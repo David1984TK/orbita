@@ -1,8 +1,9 @@
 //! Círculo: el ciclo completo de un círculo de ahorro.
 //!
-//! 1. **Formación.** Quien organiza crea el círculo (token, cuota semanal y
-//!    número de integrantes, de 5 a 15) y elige su posición. Cada persona que
-//!    se une elige una posición libre; si su score no alcanza para esa
+//! 1. **Formación.** Quien organiza crea el círculo (token, cuota semanal
+//!    hasta la cuota máxima fijada al desplegar, y número de integrantes, de
+//!    5 a 15) y elige su posición. Cada persona que se une elige una
+//!    posición libre; si su score no alcanza para esa
 //!    posición, deposita la garantía que pide el contrato `garantia`.
 //! 2. **Rondas.** Cuando se llenan los lugares, empieza. La ronda `r` vence
 //!    `r + 1` semanas después del inicio. Cada integrante aporta la cuota.
@@ -132,6 +133,9 @@ pub struct Config {
     pub comision_bps: i128,
     /// Parte de la comisión que va al Fondo de Protección (2000 = 20%).
     pub parte_fondo_bps: i128,
+    /// Cuota semanal más alta que acepta un círculo, en la unidad mínima del
+    /// token. Se fija al desplegar y nadie la puede cambiar después.
+    pub cuota_maxima: i128,
 }
 
 #[contracttype]
@@ -255,9 +259,13 @@ impl CirculoContrato {
         tesoreria: Address,
         comision_bps: i128,
         parte_fondo_bps: i128,
+        cuota_maxima: i128,
     ) {
         if !(0..=10_000).contains(&comision_bps) || !(0..=10_000).contains(&parte_fondo_bps) {
             panic_with_error!(&env, Error::ComisionInvalida);
+        }
+        if cuota_maxima <= 0 {
+            panic_with_error!(&env, Error::CuotaInvalida);
         }
         let config = Config {
             admin,
@@ -267,6 +275,7 @@ impl CirculoContrato {
             tesoreria,
             comision_bps,
             parte_fondo_bps,
+            cuota_maxima,
         };
         env.storage().instance().set(&Clave::Config, &config);
         env.storage().instance().set(&Clave::SiguienteId, &1u32);
@@ -285,7 +294,7 @@ impl CirculoContrato {
         if !(MIN_INTEGRANTES..=MAX_INTEGRANTES).contains(&integrantes) {
             panic_with_error!(&env, Error::TamanoInvalido);
         }
-        if cuota <= 0 {
+        if cuota <= 0 || cuota > config(&env).cuota_maxima {
             panic_with_error!(&env, Error::CuotaInvalida);
         }
         let id: u32 = env.storage().instance().get(&Clave::SiguienteId).unwrap();

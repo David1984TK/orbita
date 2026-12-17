@@ -31,12 +31,16 @@ pub enum Error {
     NoAutorizado = 1,
     MontoInvalido = 2,
     LimiteDeEventos = 3,
+    /// Ya hay un contrato autorizado: la autorización se da una sola vez.
+    YaAutorizado = 4,
 }
 
 #[contracttype]
 #[derive(Clone)]
 enum Clave {
     Admin,
+    /// Se marca al autorizar al primer contrato. Después nadie más entra.
+    Sellado,
     Cubridor(Address),
     /// Saldo por token: el fondo puede guardar pesos (MXNe) y dólares (USDC).
     Saldo(Address),
@@ -72,10 +76,15 @@ impl Fondo {
         env.storage().instance().set(&Clave::Admin, &admin);
     }
 
-    /// Autoriza a un contrato (el `circulo`) a pedir coberturas.
+    /// Autoriza a un contrato (el `circulo`) a pedir coberturas. Solo se puede una vez:
+    /// después ningún otro contrato puede entrar.
     pub fn autorizar_cubridor(env: Env, cubridor: Address) {
         let admin: Address = env.storage().instance().get(&Clave::Admin).unwrap();
         admin.require_auth();
+        if env.storage().instance().has(&Clave::Sellado) {
+            panic_with_error!(&env, Error::YaAutorizado);
+        }
+        env.storage().instance().set(&Clave::Sellado, &true);
         env.storage()
             .instance()
             .set(&Clave::Cubridor(cubridor), &true);

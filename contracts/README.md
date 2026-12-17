@@ -11,8 +11,10 @@ opinión legal por escrito y auditoría.
 | `reputacion` | Score no transferible (0 a 1000), historial y deuda on-chain | Solo `circulo` |
 | `fondo` | Fondo de Protección, único y global: cubre el 70% de una cuota incumplida, máximo dos eventos por círculo | Aportar: cualquiera. Cubrir: solo `circulo`. **Retirar: nadie** |
 
-El administrador de cada contrato solo decide qué contrato `circulo` está
-autorizado. No puede mover dinero, cambiar scores ni retirar el fondo.
+El administrador de cada contrato solo decide, una sola vez, qué contrato
+`circulo` está autorizado. No puede mover dinero, cambiar scores, retirar el
+fondo ni autorizar a otro contrato después. `circulo` no tiene ninguna función
+de administrador.
 
 ## Ciclo de un círculo
 
@@ -27,8 +29,8 @@ stateDiagram-v2
     Completado --> [*]: cerrar_integrante (una vez por persona)
 ```
 
-1. **Formación.** Quien organiza elige token, cuota, tamaño (5 a 15) y su
-   posición. Cada persona que se une elige una posición libre. Si su score no
+1. **Formación.** Quien organiza elige token, cuota (hasta la cuota máxima
+   fijada al desplegar), tamaño (5 a 15) y su posición. Cada persona que se une elige una posición libre. Si su score no
    alcanza para esa posición, `garantia` le bloquea el colateral necesario.
    Quien tiene deuda on-chain no puede unirse.
 2. **Rondas.** La ronda `r` vence `r + 1` semanas después de que el círculo se
@@ -106,26 +108,35 @@ Para que la app y el backend sigan los círculos sin leer el almacenamiento.
 
 ## Desplegar (testnet)
 
-El orden importa porque `circulo` necesita las direcciones de los otros tres, y
-luego cada uno tiene que autorizar a `circulo`.
+Un solo comando despliega el token de prueba y los cuatro contratos, los enlaza
+y guarda las direcciones en [`despliegues/testnet.json`](despliegues/testnet.json).
+La app web y el servidor leen de ahí.
 
 ```bash
-stellar contract build
-stellar contract deploy --wasm target/wasm32v1-none/release/reputacion.wasm --source yo --network testnet -- --admin yo
-stellar contract deploy --wasm target/wasm32v1-none/release/garantia.wasm   --source yo --network testnet -- --admin yo
-stellar contract deploy --wasm target/wasm32v1-none/release/fondo.wasm      --source yo --network testnet -- --admin yo
-stellar contract deploy --wasm target/wasm32v1-none/release/circulo.wasm    --source yo --network testnet -- \
-  --admin yo --reputacion <REP> --garantia <GAR> --fondo <FON> --tesoreria yo \
-  --comision_bps 100 --parte_fondo_bps 2000
-stellar contract invoke --id <REP> --source yo --network testnet -- autorizar_escritor --escritor <CIRC>
-stellar contract invoke --id <GAR> --source yo --network testnet -- autorizar_operador --operador <CIRC>
-stellar contract invoke --id <FON> --source yo --network testnet -- autorizar_cubridor --cubridor <CIRC>
+scripts/testnet.sh desplegar              # identidades, compilación, token, contratos y autorizaciones
+scripts/testnet.sh pesos <G...> <pesos>   # pesos de prueba (la cuenta necesita la línea de confianza a PESOS)
+scripts/testnet.sh ciclo                  # un círculo de 5 completo: 25 aportes, 5 cobros y 5 cierres
+scripts/testnet.sh estado                 # lo desplegado
 ```
+
+- **El token es `PESOS`**, un activo de prueba que solo existe en testnet y no
+  vale nada. Lo emite la identidad `orbita-pesos`.
+- **Las llaves** (`orbita-admin`, `orbita-pesos`, `orbita-prueba-1` a `5`) viven
+  en la configuración del CLI de Stellar de la computadora que despliega, nunca
+  en el repo.
+- **Cada `desplegar` crea contratos nuevos** y reemplaza el archivo de
+  direcciones. Los círculos de antes se quedan en los contratos viejos.
+- **La cuota máxima** (5,000 pesos) y la comisión se fijan al desplegar y nadie
+  puede cambiarlas después.
+- **La autorización es de una sola vez.** Después de autorizar a `circulo`, el
+  administrador ya no puede autorizar a ningún otro contrato en `garantia`,
+  `reputacion` ni `fondo`. Si pudiera, un segundo contrato podría vaciar el
+  Fondo de Protección. Por eso, cambiar `circulo` obliga a desplegar los cuatro.
 
 ## Pruebas
 
 ```bash
-cargo test      # 36 pruebas: ciclos completos de 5 y 15, la regla en todas las posiciones, la escalera completa
+cargo test      # 42 pruebas: ciclos completos de 5 y 15, la regla en todas las posiciones, la escalera completa
 ```
 
 Compila siempre con `stellar contract build`, nunca con `cargo build`.

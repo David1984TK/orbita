@@ -105,3 +105,20 @@ fn aportar_mueve_el_dinero_al_fondo() {
         250
     );
 }
+
+#[test]
+fn el_administrador_autoriza_una_sola_vez() {
+    // Un segundo contrato autorizado podría pedir coberturas con ids de
+    // círculo inventados y vaciar el fondo.
+    let e = preparar(10_000);
+    let otro = Address::generate(&e.env);
+    assert_eq!(
+        e.fondo.try_autorizar_cubridor(&otro),
+        Err(Ok(Error::YaAutorizado.into()))
+    );
+    let destino = Address::generate(&e.env);
+    assert_eq!(
+        e.fondo.try_cubrir(&otro, &1, &e.token, &600, &destino),
+        Err(Ok(Error::NoAutorizado.into()))
+    );
+}
