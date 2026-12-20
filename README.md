@@ -226,6 +226,8 @@ privado/                   Plan de negocio y cuestionarios (fuera de git, no se 
 
 ### Correr el proyecto
 
+Guía de instalación, pruebas y reglas para contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 Requisitos: Node 22.13 o superior, Rust con el target `wasm32v1-none`, y el
 [CLI de Stellar](https://developers.stellar.org/docs/tools/cli).
 
