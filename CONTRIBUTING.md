@@ -113,7 +113,7 @@ python3 -m http.server 8123 --directory apps/landing  # preview at http://localh
   its test.
 - Never push to the `produccion` branch: it is the Vercel production branch for
   `tuorbita.com.mx`. Publishing is done only with the Vercel CLI
-  (`npx vercel --prod` from `apps/landing`, core team only).
+  (`npx vercel --prod` from `apps/landing`, from a machine with access to the Vercel project).
 
 ### Backend (`backend`)
 
