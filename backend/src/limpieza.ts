@@ -6,7 +6,7 @@
 // cuanto el servidor esté desplegado. No toca cuentas, círculos ni consentimientos.
 
 import { and, inArray, isNotNull, lt, or } from 'drizzle-orm';
-import { codigosDeVerificacion, cuentas, eventos, sesiones } from './base/esquema';
+import { codigosDeVerificacion, cuentas, eventos, intentosDeInvitacion, sesiones } from './base/esquema';
 import type { Contexto } from './contexto';
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -16,8 +16,10 @@ export const CONSERVAR_CODIGOS_DIAS = 30;
 export const CONSERVAR_SESIONES_DIAS = 90;
 /** Registro de eventos de cuentas que ya se eliminaron (24 meses). */
 export const CONSERVAR_EVENTOS_DE_CUENTAS_ELIMINADAS_DIAS = 730;
+/** Intentos de consulta o entrada por invitación: solo sirven para la ventana activa. */
+export const CONSERVAR_INTENTOS_INVITACION_DIAS = 1;
 
-export type Limpieza = { codigos: number; sesiones: number; eventos: number };
+export type Limpieza = { codigos: number; sesiones: number; eventos: number; intentosInvitacion: number };
 
 export async function limpiarVencidos(ctx: Contexto): Promise<Limpieza> {
   const { db } = ctx;
@@ -45,5 +47,15 @@ export async function limpiarVencidos(ctx: Contexto): Promise<Limpieza> {
     )
     .returning({ id: eventos.id });
 
-  return { codigos: codigos.length, sesiones: sesionesBorradas.length, eventos: eventosBorrados.length };
+  const intentosBorrados = await db
+    .delete(intentosDeInvitacion)
+    .where(lt(intentosDeInvitacion.creadoEn, hace(CONSERVAR_INTENTOS_INVITACION_DIAS)))
+    .returning({ id: intentosDeInvitacion.id });
+
+  return {
+    codigos: codigos.length,
+    sesiones: sesionesBorradas.length,
+    eventos: eventosBorrados.length,
+    intentosInvitacion: intentosBorrados.length,
+  };
 }

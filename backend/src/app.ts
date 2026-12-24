@@ -26,6 +26,7 @@ import {
   misCirculos,
   vistaDeInvitacion,
 } from './circulos/servicio';
+import { permitirConsultaDeInvitacion, permitirEntradaDeInvitacion } from './circulos/limites';
 import { crearReto, grifoDisponible, pedirPesosDePrueba, registrarCirculoEnRed, registrarDireccion } from './red/servicio';
 
 type Entorno = { Variables: { cuenta: Cuenta | null; token: string | null } };
@@ -406,6 +407,9 @@ export function crearApp(ctx: Contexto) {
   // ---------- Invitaciones ----------
 
   app.get('/api/invitaciones/:codigo', async (c) => {
+    if (!(await permitirConsultaDeInvitacion(ctx, ipDe(c)))) {
+      return c.json(error('limite', 'Consultaste varias invitaciones seguidas. Intenta de nuevo en un rato.'), 429);
+    }
     const codigo = c.req.param('codigo');
     if (!CODIGO_DE_CIRCULO.test(codigo)) return noEncontrado(c);
     const vista = await vistaDeInvitacion(ctx, codigo, c.get('cuenta')?.id ?? null);
@@ -415,6 +419,9 @@ export function crearApp(ctx: Contexto) {
   app.post('/api/invitaciones/:codigo/entrar', async (c) => {
     const cuenta = c.get('cuenta');
     if (!cuenta) return noAutenticado(c);
+    if (!(await permitirEntradaDeInvitacion(ctx, cuenta.id))) {
+      return c.json(error('limite', 'Intentaste entrar a varios círculos seguidos. Intenta de nuevo en un rato.'), 429);
+    }
     const codigo = c.req.param('codigo');
     if (!CODIGO_DE_CIRCULO.test(codigo)) return noEncontrado(c);
 

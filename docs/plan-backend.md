@@ -230,6 +230,16 @@ pasos. Sirve para testnet y el piloto; para un remitente con el dominio
 - Ninguna respuesta incluye correos ajenos. Los integrantes se ven por nombre.
 - El código del enlace es aleatorio y largo, no un nombre adivinable como el del
   ejemplo (`tianguis-del-sabado`).
+- **Límites contra tanteo de invitaciones:** `GET /api/invitaciones/:codigo`
+  limita las consultas por origen (`LIMITE_INVITACION_CONSULTAS_IP`, 30 por
+  omisión) y `POST /api/invitaciones/:codigo/entrar` limita los intentos por
+  cuenta (`LIMITE_INVITACION_ENTRADAS_CUENTA`, 10 por omisión) dentro de una
+  ventana configurable (`LIMITE_INVITACION_VENTANA_S`, 15 minutos por omisión)
+  en `backend/src/config.ts`, respondiendo HTTP 429 (`error: "limite"`). Nunca
+  se guarda la IP en claro: en `intentos_de_invitacion` solo se registra su
+  HMAC-SHA256 (`origen:<ip>`), las filas vencidas de ese sujeto se borran en la
+  siguiente consulta fuera de la ventana, y `limpiarVencidos` elimina cualquier
+  registro con más de 24 horas (`CONSERVAR_INTENTOS_INVITACION_DIAS = 1`).
 
 ## Privacidad y datos personales
 
@@ -314,9 +324,10 @@ npm run limpiar      # borra códigos, sesiones y eventos vencidos en DATABASE_U
 ```
 
 `npm run limpiar` aplica los plazos de conservación del aviso de privacidad
-(`src/limpieza.ts`: códigos 30 días, sesiones vencidas o cerradas 90, eventos de
-cuentas eliminadas 24 meses; son propuestas por confirmar). Hay que programarlo
-una vez al día en cuanto el servidor esté desplegado.
+(`src/limpieza.ts`: intentos de invitación 1 día, códigos 30 días, sesiones
+vencidas o cerradas 90, eventos de cuentas eliminadas 24 meses; son propuestas
+por confirmar). Hay que programarlo una vez al día en cuanto el servidor esté
+desplegado.
 
 En desarrollo el código por correo se escribe en la consola del servidor. Para
 probar contra un Postgres real:

@@ -55,7 +55,7 @@ export async function crearEntorno(sobrescribir: Partial<Sobrescribible> = {}) {
   const conexion = await abrirBase({ url: urlReal });
   if (urlReal) {
     await conexion.db.execute(
-      sql`truncate table retos_de_direccion, entregas_de_prueba, eventos, consentimientos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
+      sql`truncate table intentos_de_invitacion, retos_de_direccion, entregas_de_prueba, eventos, consentimientos, preferencias_de_avisos, integrantes, circulos, sesiones, codigos_de_verificacion, cuentas restart identity cascade`,
     );
   }
   const enviador = enMemoria();
