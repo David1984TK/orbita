@@ -18,6 +18,12 @@ export type Config = {
   grifoPermitido: boolean;
   /** Cuántos PESOS de prueba da el grifo y cada cuánto (solo testnet). */
   pesosDelGrifo: number;
+  /** Límites para consultar enlaces de invitación (por IP) y entrar (por cuenta). */
+  limitesDeInvitacion: {
+    ventanaMs: number;
+    consultasPorIp: number;
+    entradasPorCuenta: number;
+  };
   /** Datos públicos de la red (de contracts/despliegues/testnet.json). */
   stellar: {
     urlRpc: string;
@@ -31,6 +37,23 @@ export type Config = {
 
 export const PESOS_DEL_GRIFO = 10_000;
 export const ESPERA_DEL_GRIFO_MS = 24 * 60 * 60 * 1000;
+export const VENTANA_INVITACION_MS = 15 * 60 * 1000;
+export const CONSULTAS_INVITACION_POR_IP = 30;
+export const ENTRADAS_INVITACION_POR_CUENTA = 10;
+
+function enteroPositivo(valor: string | undefined, porOmision: number): number {
+  if (!valor) return porOmision;
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : porOmision;
+}
+
+function leerLimitesDeInvitacion(env: NodeJS.ProcessEnv): Config['limitesDeInvitacion'] {
+  return {
+    ventanaMs: enteroPositivo(env.LIMITE_INVITACION_VENTANA_S, VENTANA_INVITACION_MS / 1000) * 1000,
+    consultasPorIp: enteroPositivo(env.LIMITE_INVITACION_CONSULTAS_IP, CONSULTAS_INVITACION_POR_IP),
+    entradasPorCuenta: enteroPositivo(env.LIMITE_INVITACION_ENTRADAS_CUENTA, ENTRADAS_INVITACION_POR_CUENTA),
+  };
+}
 
 // Direcciones del despliegue en testnet (contracts/despliegues/testnet.json).
 // Son públicas; se pueden sobrescribir con variables de entorno al redesplegar.
@@ -74,6 +97,7 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
       // Falla cerrado: en producción sin RED explícita no hay grifo.
       grifoPermitido: env.RED === 'testnet',
       pesosDelGrifo: PESOS_DEL_GRIFO,
+      limitesDeInvitacion: leerLimitesDeInvitacion(env),
       stellar: leerStellar(env),
     };
   }
@@ -93,6 +117,7 @@ export function leerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     red: leerRed(env),
     grifoPermitido: true,
     pesosDelGrifo: PESOS_DEL_GRIFO,
+    limitesDeInvitacion: leerLimitesDeInvitacion(env),
     stellar: leerStellar(env),
   };
 }

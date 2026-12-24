@@ -217,3 +217,21 @@ export const retosDeDireccion = pgTable(
   },
   (t) => [index('retos_cuenta_idx').on(t.cuentaId, t.creadoEn)],
 );
+
+/**
+ * Intentos recientes de ver o usar enlaces de invitación, para frenar el tanteo
+ * masivo de códigos. Guarda `ip_hash` (HMAC, nunca la IP en claro) o `cuenta.id`.
+ */
+export const intentosDeInvitacion = pgTable(
+  'intentos_de_invitacion',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipo: text('tipo').notNull(),
+    sujeto: text('sujeto').notNull(),
+    creadoEn: marca('creado_en').notNull().defaultNow(),
+  },
+  (t) => [
+    check('intentos_invitacion_tipo_valido', sql`${t.tipo} in ('consulta', 'entrada')`),
+    index('intentos_invitacion_sujeto_idx').on(t.tipo, t.sujeto, t.creadoEn),
+  ],
+);
