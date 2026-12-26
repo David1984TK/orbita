@@ -415,3 +415,5 @@ con el rendimiento y la comisión puede empezar a bajar.
 
 La documentación de negocio no se versiona aquí: vive en `privado/`, que git ignora.
 La app web vive en `apps/app-web/` y el servidor en `backend/` (ver [`docs/plan-backend.md`](docs/plan-backend.md)); el código compartido es, por ahora, `apps/mobile/src/domain`.
+
+¿Quieres contribuir? Lee la [guía de contribución](CONTRIBUTING.md) para correr, revisar tipos y probar cada paquete.
