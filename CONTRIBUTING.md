@@ -1,185 +1,179 @@
-# Contribuir a Órbita
+# Contributing to Órbita
 
-Gracias por tu interés en Órbita, una app de ahorro colaborativo para
-trabajadores informales en Latinoamérica, construida sobre Stellar y Soroban.
-El dinero de cada círculo lo retiene un contrato, nunca la plataforma.
+Thanks for your interest in Órbita, a collaborative savings app for informal
+workers in Latin America, built on Stellar and Soroban. Each circle's money
+is held by a contract, never by the platform. Spanish terms used in the code
+are explained the first time they appear below.
 
-Todo el proyecto corre en **testnet**. No despliegues nada en mainnet ni
-trabajes con dinero real: eso requiere antes una opinión legal por escrito y
-una auditoría de los contratos (ver el [README](README.md) y el
+Everything in this project runs on **testnet**. Do not deploy anything to
+mainnet or work with real money: that first requires a written legal opinion
+and an audit of the contracts (see the [README](README.md) and the
 [roadmap](docs/roadmap.md)).
 
-## Requisitos
+## Requirements
 
-- **Node.js 22.13 o superior** (lo exigen Expo/React Native y el backend;
-  el backend lo declara en `engines`).
-- **Rust** con el target `wasm32v1-none`, solo si vas a tocar los contratos:
+- **Node.js 22.13 or newer** (required by Expo/React Native and the backend;
+  the backend declares it in `engines`).
+- **Rust** with the `wasm32v1-none` target, only if you touch the contracts:
   `rustup target add wasm32v1-none`.
-- **CLI de Stellar**, solo para compilar los contratos
-  ([guía de instalación](https://developers.stellar.org/docs/tools/cli)).
-- **PostgreSQL es opcional** para desarrollar: el backend usa PGlite
-  (PostgreSQL compilado a WebAssembly) en local y en las pruebas. Solo
-  necesitas un PostgreSQL real si quieres correr la suite del servidor contra
-  él, como hace CI.
-- Git y una cuenta de GitHub.
+- **Stellar CLI**, only to build the contracts
+  ([install guide](https://developers.stellar.org/docs/tools/cli)).
+- **PostgreSQL is optional** for development: the backend uses PGlite
+  (PostgreSQL compiled to WebAssembly) locally and in tests. You only need a
+  real PostgreSQL to run the server suite against it, as CI does.
+- Git and a GitHub account.
 
-No hay workspace en la raíz: cada paquete se instala por separado con
-`npm install` dentro de su carpeta.
+There is no root workspace: each package is installed separately with
+`npm install` inside its own folder.
 
-## Estructura
+## Layout
 
-| Carpeta | Qué es |
+| Folder | What it is |
 |---|---|
-| `apps/mobile` | App móvil (Expo + React Native + TypeScript), Android e iOS |
-| `apps/app-web` | App web (React + Vite + TypeScript), se publica en `tuorbita.com.mx/app` |
-| `apps/landing` | Página de promoción estática (HTML, CSS y JS sin compilación) |
-| `backend` | Servidor (Hono + Drizzle + PostgreSQL/PGlite); nunca guarda llaves de usuarios |
-| `contracts` | Cuatro contratos Soroban en Rust: `circulo`, `garantia`, `reputacion`, `fondo` |
-| `docs` | Documentación técnica y planes |
-| `design` | Logo, marca y capturas |
+| `apps/mobile` | Mobile app (Expo + React Native + TypeScript), Android and iOS |
+| `apps/app-web` | Web app (React + Vite + TypeScript), published at `tuorbita.com.mx/app` |
+| `apps/landing` | Static promotional page (plain HTML, CSS and JS, no build step) |
+| `backend` | Server (Hono + Drizzle + PostgreSQL/PGlite); never stores user keys |
+| `contracts` | Four Soroban contracts in Rust: `circulo` (circle), `garantia` (guarantee), `reputacion` (reputation), `fondo` (fund) |
+| `docs` | Technical documentation and plans |
+| `design` | Logo, brand and screenshots |
 
-Las reglas del dominio compartidas viven, por ahora, en
-`apps/mobile/src/domain`; la app web las importa desde ahí. No las copies a
-otro paquete: si cambian, cambia la fuente.
+The shared domain rules live, for now, in `apps/mobile/src/domain`; the web
+app imports them from there. Do not copy them into another package: if they
+change, change the source.
 
-## Correr, revisar tipos y probar cada paquete
+## Run, type-check and test each package
 
-### App móvil (`apps/mobile`)
+### Mobile app (`apps/mobile`)
 
 ```bash
 cd apps/mobile
 npm install
-npm start            # Expo; luego "a" para Android o "i" para iOS
-npm run android      # Expo directo en Android
-npm run ios          # Expo directo en iOS
+npm start            # Expo; then "a" for Android or "i" for iOS
+npm run android      # Expo directly on Android
+npm run ios          # Expo directly on iOS
 npm run typecheck    # tsc --noEmit
-npm test             # Jest: pruebas de la lógica del dominio
+npm test             # Jest: domain logic tests
 ```
 
-### App web (`apps/app-web`)
+### Web app (`apps/app-web`)
 
-Necesita el servidor corriendo primero, porque Vite le pasa lo que va a
-`/api` para que web y API compartan origen y la cookie de sesión funcione.
-En desarrollo, el código de acceso por correo aparece en la consola del
-servidor. Detalle en [`apps/app-web/README.md`](apps/app-web/README.md).
+It needs the server running first, because Vite proxies `/api` so the web app
+and the API share an origin and the session cookie works. In development, the
+email access code appears in the server console. Details in
+[`apps/app-web/README.md`](apps/app-web/README.md).
 
 ```bash
-cd backend && npm install && npm run dev   # en una terminal, puerto 8787
+cd backend && npm install && npm run dev   # in one terminal, port 8787
 cd apps/app-web
 npm install
 npm run dev          # http://127.0.0.1:5174/app/
 npm run typecheck
 npm test             # Vitest
-npm run build        # tsc --noEmit && vite build, salida en dist/
+npm run build        # tsc --noEmit && vite build, output in dist/
 ```
 
-`npm run build:landing` compila la app y la copia a `apps/landing/app/`
-para publicarla junto con la landing. Publicar es tarea de quien mantiene
-el proyecto; no lo hagas desde un PR.
+`npm run build:landing` builds the app and copies it into `apps/landing/app/`
+so it can be published together with the landing page. Publishing is the
+maintainer's job; do not do it from a PR.
 
-### Landing (`apps/landing`)
+### Landing page (`apps/landing`)
 
-Es estática: sin dependencias y sin paso de compilación.
+It is static: no dependencies and no build step.
 
 ```bash
 python3 -m http.server 8123 --directory apps/landing  # http://localhost:8123
-node --test apps/landing/calculo.test.js              # cuentas de la calculadora
+node --test apps/landing/calculo.test.js              # calculator math checks
 ```
 
-La calculadora de `apps/landing/calculo.js` repite las comisiones de
-`apps/mobile/src/domain/`: si cambian en la app, hay que cambiarlas ahí y
-actualizar sus pruebas.
+The calculator in `apps/landing/calculo.js` repeats the fees from
+`apps/mobile/src/domain/`: if they change in the app, change them there too
+and update its tests.
 
-> **Nunca hagas push a la rama `produccion`.** Es la rama de producción del
-> proyecto en Vercel y publicaría la raíz del repositorio, dejando
-> `tuorbita.com.mx` en 404. Los pushes a `main` y los PR solo crean versiones
-> de prueba; producción cambia únicamente con `npx vercel --prod` desde
-> `apps/landing`, y eso lo hace quien mantiene el proyecto.
+> **Never push to the `produccion` branch.** It is the project's production
+> branch on Vercel and would publish the repository root, leaving
+> `tuorbita.com.mx` returning 404. Pushes to `main` and PRs only create
+> preview deployments; production changes only with `npx vercel --prod` from
+> `apps/landing`, and the maintainer does that.
 
 ### Backend (`backend`)
 
 ```bash
 cd backend
 npm install
-npm run dev          # http://127.0.0.1:8787, con la base local en .pglite/
+npm run dev          # http://127.0.0.1:8787, local database in .pglite/
 npm run typecheck
-npm test             # Vitest sobre PGlite
-npm run db:generar   # genera la migración tras cambiar src/base/esquema.ts
-npm run db:migrar    # aplica las migraciones a DATABASE_URL
-npm run limpiar      # borra códigos, sesiones y eventos vencidos en DATABASE_URL
+npm test             # Vitest on PGlite
+npm run db:generar   # generate the migration after changing src/base/esquema.ts
+npm run db:migrar    # apply migrations to DATABASE_URL
+npm run limpiar      # delete expired codes, sessions and events in DATABASE_URL
 ```
 
-En local no necesitas configurar nada: sin `DATABASE_URL` usa PGlite. Las
-variables de entorno de producción (`DATABASE_URL`, `SECRETO_DE_CODIGOS`,
-`RESEND_API_KEY`, `CORREO_REMITENTE`, entre otras) nunca entran a git; el
-detalle está en [`docs/plan-backend.md`](docs/plan-backend.md).
+Locally you do not need to configure anything: without `DATABASE_URL` it uses
+PGlite. Production environment variables (`DATABASE_URL`,
+`SECRETO_DE_CODIGOS`, `RESEND_API_KEY`, `CORREO_REMITENTE`, among others)
+never go into git; details are in
+[`docs/plan-backend.md`](docs/plan-backend.md).
 
-Para correr las pruebas contra un PostgreSQL real, como en CI, define
-`URL_POSTGRES_DE_PRUEBA` apuntando a una base de prueba local y corre
+To run the tests against a real PostgreSQL, as CI does, set
+`URL_POSTGRES_DE_PRUEBA` to a local test database and run
 `npm test -- --no-file-parallelism`.
 
-### Contratos (`contracts`)
+### Contracts (`contracts`)
 
 ```bash
 cd contracts
-cargo test               # pruebas de los cuatro contratos
-stellar contract build   # compila los contratos Soroban
+cargo test               # tests for the four contracts
+stellar contract build   # build the Soroban contracts
 ```
 
-Compila **siempre con `stellar contract build`, nunca con `cargo build`**:
-`soroban-sdk` se niega a compilar si no lo invoca el CLI de Stellar, porque
-el CLI hace un postproceso que `cargo` solo no hace. Los contratos son solo
-para testnet; el detalle está en
-[`contracts/README.md`](contracts/README.md).
+Always build with **`stellar contract build`, never `cargo build`**:
+`soroban-sdk` refuses to compile unless the Stellar CLI invokes it, because
+the CLI does post-processing that plain `cargo` does not. The contracts are
+testnet-only; details are in [`contracts/README.md`](contracts/README.md).
+Do not change contract logic in `contracts/contracts/*/src/lib.rs`; it is
+maintained by the core team and PRs that modify it will not be merged.
 
-## Reglas de lenguaje del producto
+## Product language rules
 
-Estas reglas aplican al código, a la interfaz y a cualquier material
-público. No son preferencias de estilo: sostienen el encuadre legal del
-proyecto (auto-custodia, sin captación de recursos).
+These rules apply to code, the interface and any public material. They are
+not style preferences: they support the project's legal framing
+(self-custody, no taking of deposits). In short: always say **savings
+circle** (*círculo de ahorro*), an agreement between peers executed by
+software that neither party can alter, and never use the informal or
+regulated terms the README lists as forbidden.
 
-| Nunca | Por qué |
-|---|---|
-| "tanda", "cundina" | Cargan el estigma de las advertencias de Condusef y evocan el modelo de organizador que junta el dinero |
-| "caja de ahorro" | Término con connotación regulatoria específica (sociedades cooperativas de ahorro y préstamo) |
-| "seguro" | Actividad regulada. El Fondo de Protección es un fondo de contingencia, y así debe describirse |
+Also:
 
-Se dice **círculo de ahorro**: un acuerdo entre pares ejecutado por
-software que ninguna de las partes puede alterar.
+- Screens the user sees never show crypto jargon: the user sees pesos, a
+  wheel with each person's turn, and a button. Every fee is shown itemized
+  before confirming, never after.
+- Self-custody is non-negotiable: neither Órbita nor any provider can move a
+  person's money on their own, and the server never stores user keys.
+- Órbita pays no yield to its users: the guarantee is returned in full and
+  nothing more. Yield on guarantees goes to the Protection Fund
+  (*Fondo de Protección*), which Órbita cannot withdraw.
 
-Además:
+## Branches and pull requests
 
-- En las pantallas que ve la persona usuaria no aparecen las palabras
-  *wallet*, *frase semilla*, *gas* ni *XLM*: ve pesos, una rueda con el
-  turno de cada quien y un botón. Toda comisión se muestra desglosada antes
-  de confirmar, nunca después.
-- La auto-custodia no es negociable: ni Órbita ni un proveedor pueden mover
-  el dinero de una persona por su cuenta, y el servidor nunca guarda llaves
-  de usuarios.
-- Órbita no paga rendimiento a sus usuarios: la garantía se devuelve íntegra
-  y nada más. El rendimiento de las garantías va al Fondo de Protección, que
-  Órbita no puede retirar.
+1. First check whether an open issue already covers what you want to do; if
+   not, open one and describe the change before coding it.
+2. Work on your own branch from `main`, with a short name that says what it
+   does (for example `docs/contributing` or `fix/turno-semana`).
+3. **One issue per PR.** Small, focused changes get reviewed and merged; a PR
+   that mixes topics waits.
+4. PRs target `main` and **CI must pass**. CI
+   ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every
+   push to `main` and every PR: mobile app types and tests, server types and
+   tests (on PGlite and against real PostgreSQL), and `cargo test` plus
+   `stellar contract build` for the contracts. Run the tests of the package
+   you touched locally before opening the PR.
+5. In the PR description, link the issue it resolves (for example
+   `Closes #27`), explain what changes and what you tested, with the command
+   and its result. If the change is visual, add screenshots.
+6. Do not include secrets, keys, real environment variables or real people's
+   data in code, tests or screenshots. Use test data.
 
-## Ramas y pull requests
-
-1. Busca primero si ya hay un issue abierto para lo que quieres hacer; si no
-   lo hay, abre uno y describe el cambio antes de programarlo.
-2. Trabaja en una rama tuya a partir de `main`, con un nombre corto que diga
-   qué hace (por ejemplo `docs/contributing` o `fix/turno-semana`).
-3. **Un issue por PR.** Cambios chicos y enfocados se revisan y se fusionan;
-   un PR que mezcla temas espera.
-4. Los PR van contra `main` y **CI debe pasar**. CI
-   ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre en cada
-   push a `main` y en cada PR: tipos y pruebas de la app móvil, tipos y
-   pruebas del servidor (en PGlite y contra PostgreSQL real), y
-   `cargo test` más `stellar contract build` de los contratos. Corre
-   localmente las pruebas del paquete que tocaste antes de abrir el PR.
-5. En la descripción del PR enlaza el issue que resuelve (por ejemplo
-   `Closes #27`), explica qué cambia y qué probaste, con el comando y su
-   resultado. Si el cambio es visual, agrega capturas.
-6. No incluyas secretos, llaves, variables de entorno reales ni datos de
-   personas reales en código, pruebas o capturas. Usa datos de prueba.
-
-Si tu PR toca comisiones o reglas del dominio, revisa también la copia de la
-calculadora en la landing; si toca el esquema del backend, incluye la
-migración generada con `npm run db:generar`.
+If your PR touches fees or domain rules, also check the landing calculator
+copy; if it touches the backend schema, include the migration generated with
+`npm run db:generar`.
